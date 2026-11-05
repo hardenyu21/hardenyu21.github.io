@@ -1,0 +1,1169 @@
+{
+  "checked": "2026-11-04",
+  "scope": "生成内容水印：图像、视频、必要基础及安全评测；非穷尽",
+  "missing_value": "未找到，不代表明确未公开；不把基础生成模型仓库列为专属水印模型",
+  "papers": [
+    {
+      "id": "hidden",
+      "title": "HiDDeN: Hiding Data With Deep Networks",
+      "authors": [
+        "Zhu, Jiren",
+        "Kaplan, Russell",
+        "Johnson, Justin",
+        "Fei-Fei, Li"
+      ],
+      "affiliations": "Stanford University",
+      "category": "图像 · 后处理基础",
+      "publication_status": "ECCV 2018；正式论文集",
+      "publication_status_source": "https://openaccess.thecvf.com/content_ECCV_2018/html/Jiren_Zhu_HiDDeN_Hiding_Data_ECCV_2018_paper.html",
+      "presentation": "未核实展示类型",
+      "paper": "https://arxiv.org/abs/1807.09937",
+      "checked": "2026-11-04",
+      "resources": {
+        "project": [],
+        "github": [],
+        "huggingface_models": [],
+        "datasets": [],
+        "other_official_resources": []
+      },
+      "note": ""
+    },
+    {
+      "id": "stegastamp",
+      "title": "StegaStamp: Invisible Hyperlinks in Physical Photographs",
+      "authors": [
+        "Tancik, Matthew",
+        "Mildenhall, Ben",
+        "Ng, Ren"
+      ],
+      "affiliations": "UC Berkeley",
+      "category": "图像 · 后处理／物理信道",
+      "publication_status": "CVPR 2020；正式论文集",
+      "publication_status_source": "https://openaccess.thecvf.com/content_CVPR_2020/html/Tancik_StegaStamp_Invisible_Hyperlinks_in_Physical_Photographs_CVPR_2020_paper.html",
+      "presentation": "未核实展示类型",
+      "paper": "https://arxiv.org/abs/1904.05343",
+      "checked": "2026-11-04",
+      "resources": {
+        "project": [
+          "https://www.matthewtancik.com/stegastamp"
+        ],
+        "github": [
+          "https://github.com/tancik/StegaStamp"
+        ],
+        "huggingface_models": [],
+        "datasets": [],
+        "other_official_resources": []
+      },
+      "note": ""
+    },
+    {
+      "id": "trustmark",
+      "title": "TrustMark: Robust Watermarking and Watermark Removal for Arbitrary Resolution Images",
+      "authors": [
+        "Bui, Tu",
+        "Agarwal, Shruti",
+        "Collomosse, John"
+      ],
+      "affiliations": "University of Surrey；Adobe Research",
+      "category": "图像 · 后处理／任意分辨率",
+      "publication_status": "ICCV 2025；正式论文集",
+      "publication_status_source": "https://openaccess.thecvf.com/content/ICCV2025/html/Bui_TrustMark_Robust_Watermarking_and_Watermark_Removal_for_Arbitrary_Resolution_Images_ICCV_2025_paper.html",
+      "presentation": "未核实展示类型",
+      "paper": "https://arxiv.org/abs/2311.18297",
+      "checked": "2026-11-04",
+      "resources": {
+        "project": [],
+        "github": [
+          "https://github.com/adobe/trustmark"
+        ],
+        "huggingface_models": [],
+        "datasets": [],
+        "other_official_resources": []
+      },
+      "note": "arXiv 旧题名为 Universal Watermarking for Arbitrary Resolution Images；正式 ICCV 2025 题名增加 Robust Watermarking and Watermark Removal。"
+    },
+    {
+      "id": "stable_signature",
+      "title": "The Stable Signature: Rooting Watermarks in Latent Diffusion Models",
+      "authors": [
+        "Fernandez, Pierre",
+        "Couairon, Guillaume",
+        "Jégou, Hervé",
+        "Douze, Matthijs",
+        "Furon, Teddy"
+      ],
+      "affiliations": "Meta AI；Inria Rennes；Sorbonne University",
+      "category": "图像 · VAE decoder 微调",
+      "publication_status": "ICCV 2023；作者 arXiv 与官方项目确认",
+      "publication_status_source": "https://pierrefdz.github.io/publications/stablesignature/",
+      "presentation": "未核实展示类型",
+      "paper": "https://arxiv.org/abs/2303.15435",
+      "checked": "2026-11-04",
+      "resources": {
+        "project": [
+          "https://pierrefdz.github.io/publications/stablesignature/"
+        ],
+        "github": [
+          "https://github.com/facebookresearch/stable_signature"
+        ],
+        "huggingface_models": [],
+        "datasets": [],
+        "other_official_resources": [
+          "https://dl.fbaipublicfiles.com/ssl_watermarking/sd2_decoder.pth",
+          "https://dl.fbaipublicfiles.com/ssl_watermarking/dec_48b_whit.torchscript.pt"
+        ]
+      },
+      "note": ""
+    },
+    {
+      "id": "tree_ring",
+      "title": "Tree-Ring Watermarks: Fingerprints for Diffusion Images that are Invisible and Robust",
+      "authors": [
+        "Wen, Yuxin",
+        "Kirchenbauer, John",
+        "Geiping, Jonas",
+        "Goldstein, Tom"
+      ],
+      "affiliations": "University of Maryland",
+      "category": "图像 · 噪声频域／training-free",
+      "publication_status": "NeurIPS 2023；正式论文集",
+      "publication_status_source": "https://papers.neurips.cc/paper_files/paper/2023/hash/b54d1757c190ba20dbc4f9e4a2f54149-Abstract-Conference.html",
+      "presentation": "未核实展示类型",
+      "paper": "https://arxiv.org/abs/2305.20030",
+      "checked": "2026-11-04",
+      "resources": {
+        "project": [],
+        "github": [
+          "https://github.com/YuxinWenRick/tree-ring-watermark"
+        ],
+        "huggingface_models": [],
+        "datasets": [],
+        "other_official_resources": []
+      },
+      "note": "正式论文集题名为 Tree-Rings Watermarks: Invisible Fingerprints for Diffusion Images；此处保留 arXiv 题名。"
+    },
+    {
+      "id": "ringid",
+      "title": "RingID: Rethinking Tree-Ring Watermarking for Enhanced Multi-Key Identification",
+      "authors": [
+        "Ci, Hai",
+        "Yang, Pei",
+        "Song, Yiren",
+        "Shou, Mike Zheng"
+      ],
+      "affiliations": "National University of Singapore",
+      "category": "图像 · 噪声频域／多 key 识别",
+      "publication_status": "预印本；本轮未确认正式录用",
+      "publication_status_source": "https://arxiv.org/abs/2404.14055",
+      "presentation": "未核实展示类型",
+      "paper": "https://arxiv.org/abs/2404.14055",
+      "checked": "2026-11-04",
+      "resources": {
+        "project": [],
+        "github": [
+          "https://github.com/showlab/RingID"
+        ],
+        "huggingface_models": [],
+        "datasets": [],
+        "other_official_resources": []
+      },
+      "note": ""
+    },
+    {
+      "id": "wind",
+      "title": "Hidden in the Noise: Two-Stage Robust Watermarking for Images",
+      "authors": [
+        "Arabi, Kasra",
+        "Feuer, Benjamin",
+        "Witter, R. Teal",
+        "Hegde, Chinmay",
+        "Cohen, Niv"
+      ],
+      "affiliations": "New York University",
+      "category": "图像 · 两阶段噪声检索",
+      "publication_status": "ICLR 2025；正式论文集",
+      "publication_status_source": "https://proceedings.iclr.cc/paper_files/paper/2025/hash/999fcab97007ebef0cda9949550b4a9e-Abstract-Conference.html",
+      "presentation": "未核实展示类型",
+      "paper": "https://arxiv.org/abs/2412.04653",
+      "checked": "2026-11-04",
+      "resources": {
+        "project": [],
+        "github": [
+          "https://github.com/Kasraarabi/Hidden-in-the-Noise"
+        ],
+        "huggingface_models": [],
+        "datasets": [],
+        "other_official_resources": []
+      },
+      "note": ""
+    },
+    {
+      "id": "robin",
+      "title": "ROBIN: Robust and Invisible Watermarks for Diffusion Models with Adversarial Optimization",
+      "authors": [
+        "Huang, Huayang",
+        "Wu, Yu",
+        "Wang, Qian"
+      ],
+      "affiliations": "Wuhan University",
+      "category": "图像 · 中间状态／对抗优化",
+      "publication_status": "NeurIPS 2024；正式论文集",
+      "publication_status_source": "https://proceedings.neurips.cc/paper_files/paper/2024/hash/073c8584ef86bee26fe9d639ec648e28-Abstract.html",
+      "presentation": "未核实展示类型",
+      "paper": "https://arxiv.org/abs/2411.03862",
+      "checked": "2026-11-04",
+      "resources": {
+        "project": [],
+        "github": [
+          "https://github.com/Hannah1102/ROBIN"
+        ],
+        "huggingface_models": [],
+        "datasets": [],
+        "other_official_resources": []
+      },
+      "note": ""
+    },
+    {
+      "id": "gaussmarker",
+      "title": "GaussMarker: Robust Dual-Domain Watermark for Diffusion Models",
+      "authors": [
+        "Li, Kecen",
+        "Huang, Zhicong",
+        "Hou, Xinwen",
+        "Hong, Cheng"
+      ],
+      "affiliations": "Institute of Automation, CAS；University of Chinese Academy of Sciences；Ant Group",
+      "category": "图像 · 双域噪声／学习型恢复",
+      "publication_status": "ICML 2025；正式论文集",
+      "publication_status_source": "https://proceedings.mlr.press/v267/li25ae.html",
+      "presentation": "未核实展示类型",
+      "paper": "https://arxiv.org/abs/2506.11444",
+      "checked": "2026-11-04",
+      "resources": {
+        "project": [],
+        "github": [
+          "https://github.com/SunnierLee/GaussMarker"
+        ],
+        "huggingface_models": [],
+        "datasets": [],
+        "other_official_resources": []
+      },
+      "note": ""
+    },
+    {
+      "id": "gaussian_shading",
+      "title": "Gaussian Shading: Provable Performance-Lossless Image Watermarking for Diffusion Models",
+      "authors": [
+        "Yang, Zijin",
+        "Zeng, Kai",
+        "Chen, Kejiang",
+        "Fang, Han",
+        "Zhang, Weiming",
+        "Yu, Nenghai"
+      ],
+      "affiliations": "University of Science and Technology of China；National University of Singapore",
+      "category": "图像 · 高斯采样／training-free",
+      "publication_status": "CVPR 2024；正式论文集",
+      "publication_status_source": "https://openaccess.thecvf.com/content/CVPR2024/html/Yang_Gaussian_Shading_Provable_Performance-Lossless_Image_Watermarking_for_Diffusion_Models_CVPR_2024_paper.html",
+      "presentation": "未核实展示类型",
+      "paper": "https://arxiv.org/abs/2404.04956",
+      "checked": "2026-11-04",
+      "resources": {
+        "project": [],
+        "github": [
+          "https://github.com/bsmhmmlf/Gaussian-Shading"
+        ],
+        "huggingface_models": [],
+        "datasets": [],
+        "other_official_resources": []
+      },
+      "note": ""
+    },
+    {
+      "id": "gs_plus",
+      "title": "Gaussian Shading++: Rethinking the Realistic Deployment Challenge of Performance-Lossless Image Watermark for Diffusion Models",
+      "authors": [
+        "Yang, Zijin",
+        "Zhang, Xin",
+        "Chen, Kejiang",
+        "Zeng, Kai",
+        "Yao, Qiyi",
+        "Fang, Han",
+        "Zhang, Weiming",
+        "Yu, Nenghai"
+      ],
+      "affiliations": "University of Science and Technology of China；University of Siena；National University of Singapore",
+      "category": "图像 · 固定 key／双通道",
+      "publication_status": "预印本；本轮未确认正式录用",
+      "publication_status_source": "https://arxiv.org/abs/2504.15026",
+      "presentation": "未核实展示类型",
+      "paper": "https://arxiv.org/abs/2504.15026",
+      "checked": "2026-11-04",
+      "resources": {
+        "project": [],
+        "github": [],
+        "huggingface_models": [],
+        "datasets": [],
+        "other_official_resources": []
+      },
+      "note": ""
+    },
+    {
+      "id": "prc",
+      "title": "An Undetectable Watermark for Generative Image Models",
+      "authors": [
+        "Gunn, Sam",
+        "Zhao, Xuandong",
+        "Song, Dawn"
+      ],
+      "affiliations": "UC Berkeley",
+      "category": "图像 · PRC／training-free",
+      "publication_status": "ICLR 2025；正式论文集",
+      "publication_status_source": "https://proceedings.iclr.cc/paper_files/paper/2025/hash/1331202ea3bb0a53ae897af0bb16e309-Abstract-Conference.html",
+      "presentation": "未核实展示类型",
+      "paper": "https://arxiv.org/abs/2410.07369",
+      "checked": "2026-11-04",
+      "resources": {
+        "project": [],
+        "github": [
+          "https://github.com/XuandongZhao/PRC-Watermark"
+        ],
+        "huggingface_models": [],
+        "datasets": [],
+        "other_official_resources": []
+      },
+      "note": "涉及 LDPC 实例时同时阅读 USENIX Security 2026 的具体参数安全分析。"
+    },
+    {
+      "id": "wouaf",
+      "title": "WOUAF: Weight Modulation for User Attribution and Fingerprinting in Text-to-Image Diffusion Models",
+      "authors": [
+        "Kim, Changhoon",
+        "Min, Kyle",
+        "Patel, Maitreya",
+        "Cheng, Sheng",
+        "Yang, Yezhou"
+      ],
+      "affiliations": "Arizona State University；Intel Labs",
+      "category": "图像 · 权重调制／用户指纹",
+      "publication_status": "CVPR 2024；正式论文集",
+      "publication_status_source": "https://openaccess.thecvf.com/content/CVPR2024/html/Kim_WOUAF_Weight_Modulation_for_User_Attribution_and_Fingerprinting_in_Text-to-Image_CVPR_2024_paper.html",
+      "presentation": "未核实展示类型",
+      "paper": "https://arxiv.org/abs/2306.04744",
+      "checked": "2026-11-04",
+      "resources": {
+        "project": [],
+        "github": [
+          "https://github.com/kylemin/WOUAF"
+        ],
+        "huggingface_models": [],
+        "datasets": [],
+        "other_official_resources": [
+          "https://huggingface.co/spaces/wouaf/WOUAF-Text-to-Image"
+        ]
+      },
+      "note": ""
+    },
+    {
+      "id": "aqualora",
+      "title": "AquaLoRA: Toward White-box Protection for Customized Stable Diffusion Models via Watermark LoRA",
+      "authors": [
+        "Feng, Weitao",
+        "Zhou, Wenbo",
+        "He, Jiyan",
+        "Zhang, Jie",
+        "Wei, Tianyi",
+        "Li, Guanlin",
+        "Zhang, Tianwei",
+        "Zhang, Weiming",
+        "Yu, Nenghai"
+      ],
+      "affiliations": "University of Science and Technology of China；Nanyang Technological University",
+      "category": "图像 · 主干 LoRA／学习型",
+      "publication_status": "ICML 2024；正式论文集",
+      "publication_status_source": "https://proceedings.mlr.press/v235/feng24k.html",
+      "presentation": "未核实展示类型",
+      "paper": "https://arxiv.org/abs/2405.11135",
+      "checked": "2026-11-04",
+      "resources": {
+        "project": [],
+        "github": [
+          "https://github.com/Georgefwt/AquaLoRA"
+        ],
+        "huggingface_models": [
+          "https://huggingface.co/georgefen/AquaLoRA-Models"
+        ],
+        "datasets": [],
+        "other_official_resources": []
+      },
+      "note": ""
+    },
+    {
+      "id": "wam",
+      "title": "Watermark Anything with Localized Messages",
+      "authors": [
+        "Sander, Tom",
+        "Fernandez, Pierre",
+        "Durmus, Alain",
+        "Furon, Teddy",
+        "Douze, Matthijs"
+      ],
+      "affiliations": "Meta FAIR；CMAP, École polytechnique",
+      "category": "图像 · 局部后处理",
+      "publication_status": "ICLR 2025；正式论文集",
+      "publication_status_source": "https://proceedings.iclr.cc/paper_files/paper/2025/hash/c5ee1911dffe4886367eee7fca314235-Abstract-Conference.html",
+      "presentation": "未核实展示类型",
+      "paper": "https://arxiv.org/abs/2411.07231",
+      "checked": "2026-11-04",
+      "resources": {
+        "project": [
+          "https://pierrefdz.github.io/publications/watermark-anything/"
+        ],
+        "github": [
+          "https://github.com/facebookresearch/watermark-anything"
+        ],
+        "huggingface_models": [
+          "https://huggingface.co/facebook/watermark-anything"
+        ],
+        "datasets": [],
+        "other_official_resources": []
+      },
+      "note": ""
+    },
+    {
+      "id": "vine",
+      "title": "Robust Watermarking Using Generative Priors Against Image Editing: From Benchmarking to Advances",
+      "authors": [
+        "Lu, Shilin",
+        "Zhou, Zihan",
+        "Lu, Jiayou",
+        "Zhu, Yuanzhi",
+        "Kong, Adams Wai-Kin"
+      ],
+      "affiliations": "Nanyang Technological University；ETH Zürich",
+      "category": "图像 · 生成先验后处理／编辑评测",
+      "publication_status": "ICLR 2025；作者 arXiv 接收说明",
+      "publication_status_source": "https://arxiv.org/abs/2410.18775",
+      "presentation": "未核实展示类型",
+      "paper": "https://arxiv.org/abs/2410.18775",
+      "checked": "2026-11-04",
+      "resources": {
+        "project": [],
+        "github": [
+          "https://github.com/Shilin-LU/VINE"
+        ],
+        "huggingface_models": [
+          "https://huggingface.co/Shilin-LU/VINE-B-Enc",
+          "https://huggingface.co/Shilin-LU/VINE-B-Dec",
+          "https://huggingface.co/Shilin-LU/VINE-R-Enc",
+          "https://huggingface.co/Shilin-LU/VINE-R-Dec"
+        ],
+        "datasets": [
+          "https://huggingface.co/datasets/Shilin-LU/W-Bench"
+        ],
+        "other_official_resources": []
+      },
+      "note": ""
+    },
+    {
+      "id": "wmar",
+      "title": "Watermarking Autoregressive Image Generation",
+      "authors": [
+        "Jovanović, Nikola",
+        "Labiad, Ismail",
+        "Souček, Tomáš",
+        "Vechev, Martin",
+        "Fernandez, Pierre"
+      ],
+      "affiliations": "Meta FAIR；ETH Zurich；Université Paris-Saclay",
+      "category": "图像 · AR token 水印",
+      "publication_status": "NeurIPS 2025；正式论文集",
+      "publication_status_source": "https://papers.neurips.cc/paper_files/paper/2025/hash/67cef321196556c4f1e17989ed7a8adb-Abstract-Conference.html",
+      "presentation": "未核实展示类型",
+      "paper": "https://arxiv.org/abs/2506.16349",
+      "checked": "2026-11-04",
+      "resources": {
+        "project": [],
+        "github": [
+          "https://github.com/facebookresearch/wmar"
+        ],
+        "huggingface_models": [],
+        "datasets": [],
+        "other_official_resources": [
+          "https://dl.fbaipublicfiles.com/wmar/finetunes/chameleon7b_decoder_ft_delta.pth",
+          "https://dl.fbaipublicfiles.com/wmar/finetunes/chameleon7b_encoder_ft_delta.pth"
+        ]
+      },
+      "note": ""
+    },
+    {
+      "id": "bitmark",
+      "title": "BitMark: Watermarking Bitwise Autoregressive Image Generative Models",
+      "authors": [
+        "Kerner, Louis",
+        "Meintz, Michel",
+        "Zhao, Bihe",
+        "Boenisch, Franziska",
+        "Dziedzic, Adam"
+      ],
+      "affiliations": "CISPA Helmholtz Center for Information Security",
+      "category": "图像 · bitwise AR／radioactivity",
+      "publication_status": "NeurIPS 2025；作者 arXiv 接收说明",
+      "publication_status_source": "https://arxiv.org/abs/2506.21209",
+      "presentation": "未核实展示类型",
+      "paper": "https://arxiv.org/abs/2506.21209",
+      "checked": "2026-11-04",
+      "resources": {
+        "project": [],
+        "github": [
+          "https://github.com/sprintml/BitMark"
+        ],
+        "huggingface_models": [],
+        "datasets": [],
+        "other_official_resources": []
+      },
+      "note": ""
+    },
+    {
+      "id": "syncseal",
+      "title": "Geometric Image Synchronization with Deep Watermarking",
+      "authors": [
+        "Fernandez, Pierre",
+        "Souček, Tomáš",
+        "Jovanović, Nikola",
+        "Elsahar, Hady",
+        "Rebuffi, Sylvestre-Alvise",
+        "Lacatusu, Valeriu",
+        "Tran, Tuan",
+        "Mourachko, Alexandre"
+      ],
+      "affiliations": "Meta FAIR；ETH Zurich",
+      "category": "图像 · 几何同步",
+      "publication_status": "预印本；本轮未确认正式录用",
+      "publication_status_source": "https://arxiv.org/abs/2509.15208",
+      "presentation": "未核实展示类型",
+      "paper": "https://arxiv.org/abs/2509.15208",
+      "checked": "2026-11-04",
+      "resources": {
+        "project": [],
+        "github": [
+          "https://github.com/facebookresearch/wmar/tree/main/syncseal"
+        ],
+        "huggingface_models": [],
+        "datasets": [],
+        "other_official_resources": [
+          "https://dl.fbaipublicfiles.com/wmar/syncseal/paper/syncmodel.jit.pt"
+        ]
+      },
+      "note": ""
+    },
+    {
+      "id": "dvmark",
+      "title": "DVMark: A Deep Multiscale Framework for Video Watermarking",
+      "authors": [
+        "Luo, Xiyang",
+        "Li, Yinxiao",
+        "Chang, Huiwen",
+        "Liu, Ce",
+        "Milanfar, Peyman",
+        "Yang, Feng"
+      ],
+      "affiliations": "Google Research",
+      "category": "视频 · 多尺度后处理",
+      "publication_status": "IEEE Transactions on Image Processing；Google Research 页面标注 2023，正式卷期年份待核实",
+      "publication_status_source": "https://research.google/pubs/dvmark-a-deep-multiscale-network-for-video-watermarking/",
+      "presentation": "未核实展示类型",
+      "paper": "https://arxiv.org/abs/2104.12734",
+      "checked": "2026-11-04",
+      "resources": {
+        "project": [],
+        "github": [],
+        "huggingface_models": [],
+        "datasets": [],
+        "other_official_resources": []
+      },
+      "note": ""
+    },
+    {
+      "id": "videoseal",
+      "title": "Video Seal: Open and Efficient Video Watermarking",
+      "authors": [
+        "Fernandez, Pierre",
+        "Elsahar, Hady",
+        "Yalniz, I. Zeki",
+        "Mourachko, Alexandre"
+      ],
+      "affiliations": "Meta FAIR",
+      "category": "视频 · 后处理",
+      "publication_status": "预印本；本轮未确认会议或期刊录用",
+      "publication_status_source": "https://arxiv.org/abs/2412.09492",
+      "presentation": "未核实展示类型",
+      "paper": "https://arxiv.org/abs/2412.09492",
+      "checked": "2026-11-04",
+      "resources": {
+        "project": [],
+        "github": [
+          "https://github.com/facebookresearch/videoseal"
+        ],
+        "huggingface_models": [],
+        "datasets": [],
+        "other_official_resources": [
+          "https://dl.fbaipublicfiles.com/videoseal/y_256b_img.pth"
+        ]
+      },
+      "note": "官方仓库同时含后续 Pixel Seal 等模型；使用时固定所选 checkpoint，不能混用不同版本结果。"
+    },
+    {
+      "id": "pixelseal",
+      "title": "Pixel Seal: Adversarial-only training for invisible image and video watermarking",
+      "authors": [
+        "Souček, Tomáš",
+        "Fernandez, Pierre",
+        "Elsahar, Hady",
+        "Rebuffi, Sylvestre-Alvise",
+        "Lacatusu, Valeriu",
+        "Tran, Tuan",
+        "Sander, Tom",
+        "Mourachko, Alexandre"
+      ],
+      "affiliations": "Meta FAIR",
+      "category": "图像／视频 · 后处理",
+      "publication_status": "预印本；本轮未确认会议或期刊录用",
+      "publication_status_source": "https://arxiv.org/abs/2512.16874",
+      "presentation": "未核实展示类型",
+      "paper": "https://arxiv.org/abs/2512.16874",
+      "checked": "2026-11-04",
+      "resources": {
+        "project": [],
+        "github": [
+          "https://github.com/facebookresearch/videoseal"
+        ],
+        "huggingface_models": [],
+        "datasets": [],
+        "other_official_resources": [
+          "https://dl.fbaipublicfiles.com/videoseal/pixelseal/checkpoint.pth"
+        ]
+      },
+      "note": ""
+    },
+    {
+      "id": "videoshield",
+      "title": "VideoShield: Regulating Diffusion-based Video Generation Models via Watermarking",
+      "authors": [
+        "Hu, Runyi",
+        "Zhang, Jie",
+        "Li, Yiming",
+        "Li, Jiwei",
+        "Guo, Qing",
+        "Qiu, Han",
+        "Zhang, Tianwei"
+      ],
+      "affiliations": "Nanyang Technological University；A*STAR (CFAR / IHPC)；Zhejiang University；Tsinghua University",
+      "category": "视频 · 噪声编码／training-free",
+      "publication_status": "ICLR 2025（官方论文集）",
+      "publication_status_source": "https://proceedings.iclr.cc/paper_files/paper/2025/hash/8227285e32f70e07fa3a247f3a48006d-Abstract-Conference.html",
+      "presentation": "未核实展示类型",
+      "paper": "https://arxiv.org/abs/2501.14195",
+      "checked": "2026-11-04",
+      "resources": {
+        "project": [],
+        "github": [
+          "https://github.com/hurunyi/VideoShield"
+        ],
+        "huggingface_models": [],
+        "datasets": [],
+        "other_official_resources": []
+      },
+      "note": ""
+    },
+    {
+      "id": "videomark",
+      "title": "VideoMark: A Distortion-Free Robust Watermarking Framework for Video Diffusion Models",
+      "authors": [
+        "Hu, Xuming",
+        "Li, Hanqian",
+        "Li, Jungang",
+        "Huang, Yu",
+        "Liu, Shuliang",
+        "Zheng, Qi",
+        "Chen, Junhao",
+        "Liu, Aiwei"
+      ],
+      "affiliations": "Hong Kong University of Science and Technology (Guangzhou)；Tsinghua University",
+      "category": "视频 · PRC／时间匹配",
+      "publication_status": "预印本；本轮未确认会议或期刊录用",
+      "publication_status_source": "https://arxiv.org/abs/2504.16359",
+      "presentation": "未核实展示类型",
+      "paper": "https://arxiv.org/abs/2504.16359",
+      "checked": "2026-11-04",
+      "resources": {
+        "project": [],
+        "github": [
+          "https://github.com/KYRIE-LI11/VideoMark"
+        ],
+        "huggingface_models": [],
+        "datasets": [],
+        "other_official_resources": [
+          "https://github.com/KYRIE-LI11/VideoMark/blob/9f8d78b73ab9f9f055651b1b4f37d68bdb05e7be/embedding_and_extraction.py",
+          "https://github.com/KYRIE-LI11/VideoMark/blob/9f8d78b73ab9f9f055651b1b4f37d68bdb05e7be/utils.py"
+        ]
+      },
+      "note": "精读采用 arXiv v3（2025-11-16）；官方源码快照 9f8d78b73ab9f9f055651b1b4f37d68bdb05e7be 的时间匹配与论文描述存在差别。TMLR under review 不作为接收证据。"
+    },
+    {
+      "id": "lvmark",
+      "title": "LVMark: Robust Watermark for Latent Video Diffusion Models",
+      "authors": [
+        "Jang, Youngdong",
+        "Jang, MinHyuk",
+        "Lee, JaeHyeok",
+        "Yang, Feng",
+        "Oh, Gyeongrok",
+        "Jeong, Jongheon",
+        "Kim, Sangpil"
+      ],
+      "affiliations": "Korea University；Google DeepMind",
+      "category": "视频 · VAE 权重调制",
+      "publication_status": "IEEE Transactions on Information Forensics and Security 2026；21:4908–4923；DOI 10.1109/TIFS.2026.3688194",
+      "publication_status_source": "https://pure.korea.ac.kr/en/publications/lvmark-robust-watermark-for-latent-video-diffusion-models/",
+      "presentation": "未核实展示类型",
+      "paper": "https://arxiv.org/abs/2412.09122",
+      "checked": "2026-11-04",
+      "resources": {
+        "project": [
+          "https://kuai-lab.github.io/lvmark2024/"
+        ],
+        "github": [],
+        "huggingface_models": [],
+        "datasets": [],
+        "other_official_resources": []
+      },
+      "note": ""
+    },
+    {
+      "id": "spdmark",
+      "title": "SPDMark: Selective Parameter Displacement for Robust Video Watermarking",
+      "authors": [
+        "Fares, Samar",
+        "Tastan, Nurbek",
+        "Nandakumar, Karthik"
+      ],
+      "affiliations": "Mohamed bin Zayed University of Artificial Intelligence；Michigan State University",
+      "category": "视频 · decoder 参数字典",
+      "publication_status": "CVPR 2026",
+      "publication_status_source": "https://openaccess.thecvf.com/content/CVPR2026/html/Fares_SPDMark_Selective_Parameter_Displacement_for_Robust_Video_Watermarking_CVPR_2026_paper.html",
+      "presentation": "未核实展示类型",
+      "paper": "https://arxiv.org/abs/2512.12090",
+      "checked": "2026-11-04",
+      "resources": {
+        "project": [],
+        "github": [
+          "https://github.com/Samar-Fares/SPDMark"
+        ],
+        "huggingface_models": [],
+        "datasets": [],
+        "other_official_resources": [
+          "https://openaccess.thecvf.com/content/CVPR2026/supplemental/Fares_SPDMark_Selective_Parameter_CVPR_2026_supplemental.pdf"
+        ]
+      },
+      "note": ""
+    },
+    {
+      "id": "sigmark",
+      "title": "SIGMark: Scalable In-Generation Watermark with Blind Extraction for Video Diffusion",
+      "authors": [
+        "Zhu, Xinjie",
+        "Zhao, Zijing",
+        "Jin, Hui",
+        "Guo, Qingxiao",
+        "Ma, Yilong",
+        "Wang, Yunhao",
+        "Guo, Xiaobing",
+        "Zhang, Weifeng"
+      ],
+      "affiliations": "Lenovo Research",
+      "category": "视频 · PRC／因果 VAE 同步",
+      "publication_status": "ICLR 2026（官方论文集）",
+      "publication_status_source": "https://proceedings.iclr.cc/paper_files/paper/2026/hash/f3f6f1739b646e0bd20111261ce23adb-Abstract-Conference.html",
+      "presentation": "未核实展示类型",
+      "paper": "https://arxiv.org/abs/2603.02882",
+      "checked": "2026-11-04",
+      "resources": {
+        "project": [
+          "https://jeremyzhao1998.github.io/SIGMark-release/"
+        ],
+        "github": [
+          "https://github.com/JeremyZhao1998/SIGMark-release"
+        ],
+        "huggingface_models": [],
+        "datasets": [
+          "https://github.com/Vchitect/VBench/tree/master/VBench-2.0/prompts",
+          "https://github.com/JeremyZhao1998/JeremyZhao1998.github.io/blob/master/images/2026-SIGMark/VBench2_aug_img_prompt.zip"
+        ],
+        "other_official_resources": []
+      },
+      "note": ""
+    },
+    {
+      "id": "skeda",
+      "title": "SKeDA: A Generative Watermarking Framework for Text-to-video Diffusion Models",
+      "authors": [
+        "Yang, Yang",
+        "Zou, Xinze",
+        "Ma, Zehua",
+        "Fang, Han",
+        "Zhang, Weiming"
+      ],
+      "affiliations": "Anhui University；University of Science and Technology of China；National University of Singapore",
+      "category": "视频 · 置换 key／差分 attention",
+      "publication_status": "预印本；本轮未确认会议或期刊录用",
+      "publication_status_source": "https://arxiv.org/abs/2603.00194",
+      "presentation": "未核实展示类型",
+      "paper": "https://arxiv.org/abs/2603.00194",
+      "checked": "2026-11-04",
+      "resources": {
+        "project": [],
+        "github": [],
+        "huggingface_models": [],
+        "datasets": [],
+        "other_official_resources": []
+      },
+      "note": ""
+    },
+    {
+      "id": "cover",
+      "title": "COVER: Codec-Robust Video Watermarking with Generative Video Priors",
+      "authors": [
+        "Cao, Yuxin",
+        "Yang, Hao",
+        "Ding, Ziqi",
+        "Hao, Jie",
+        "Song, Wei"
+      ],
+      "affiliations": "National University of Singapore；Beijing University of Posts and Telecommunications；University of New South Wales",
+      "category": "视频 · VAE latent 后处理",
+      "publication_status": "预印本；本轮未确认会议或期刊录用",
+      "publication_status_source": "https://arxiv.org/abs/2609.26236",
+      "presentation": "未核实展示类型",
+      "paper": "https://arxiv.org/abs/2609.26236",
+      "checked": "2026-11-04",
+      "resources": {
+        "project": [],
+        "github": [],
+        "huggingface_models": [],
+        "datasets": [],
+        "other_official_resources": []
+      },
+      "note": ""
+    },
+    {
+      "id": "mave",
+      "title": "mAVE: A Watermark for Joint Audio-Visual Generation Models",
+      "authors": [
+        "Si, Luyang",
+        "Pan, Leyi",
+        "Ma, Dongsheng",
+        "Wen, Lijie"
+      ],
+      "affiliations": "School of Software, Tsinghua University",
+      "category": "音视频 · 联合生成扩展",
+      "publication_status": "预印本；本轮未确认会议或期刊录用",
+      "publication_status_source": "https://arxiv.org/abs/2603.07090",
+      "presentation": "未核实展示类型",
+      "paper": "https://arxiv.org/abs/2603.07090",
+      "checked": "2026-11-04",
+      "resources": {
+        "project": [],
+        "github": [],
+        "huggingface_models": [],
+        "datasets": [],
+        "other_official_resources": []
+      },
+      "note": ""
+    },
+    {
+      "id": "osi",
+      "title": "OSI: One-step Inversion Excels in Extracting Diffusion Watermarks",
+      "authors": [
+        "Chen, Yuwei",
+        "He, Zhenliang",
+        "Tang, Jia",
+        "Kan, Meina",
+        "Shan, Shiguang"
+      ],
+      "affiliations": "Institute of Computing Technology, CAS；University of Chinese Academy of Sciences",
+      "category": "图像 · 学习型单步提取",
+      "publication_status": "预印本；本轮未确认正式录用",
+      "publication_status_source": "https://arxiv.org/abs/2602.09494",
+      "presentation": "未核实展示类型",
+      "paper": "https://arxiv.org/abs/2602.09494",
+      "checked": "2026-11-04",
+      "resources": {
+        "project": [],
+        "github": [],
+        "huggingface_models": [],
+        "datasets": [],
+        "other_official_resources": []
+      },
+      "note": "提取网络需要训练；不能因其适配 Gaussian Shading 就将整套方法列为 training-free。"
+    },
+    {
+      "id": "sem_bind",
+      "title": "SemBind: Binding Diffusion Watermarks to Semantics Against Black-Box Forgery Attacks",
+      "authors": [
+        "Zhang, Xin",
+        "Yang, Zijin",
+        "Chen, Kejiang",
+        "Ma, Linfeng",
+        "Zhang, Weiming",
+        "Yu, Nenghai"
+      ],
+      "affiliations": "University of Science and Technology of China",
+      "category": "图像 · 语义绑定／防伪造",
+      "publication_status": "预印本；本轮未确认正式录用",
+      "publication_status_source": "https://arxiv.org/abs/2601.20310",
+      "presentation": "未核实展示类型",
+      "paper": "https://arxiv.org/abs/2601.20310",
+      "checked": "2026-11-04",
+      "resources": {
+        "project": [],
+        "github": [],
+        "huggingface_models": [],
+        "datasets": [],
+        "other_official_resources": []
+      },
+      "note": ""
+    },
+    {
+      "id": "angel",
+      "title": "AngelFingerprint: A Traceable, Explainable, and White-Box Stealthy Watermark for Text-Guided Image Editing",
+      "authors": [
+        "Kung, Bo-Han",
+        "Waseda, Futa",
+        "Chang, Ching-Chun",
+        "Echizen, Isao",
+        "Chen, Shang-Tse"
+      ],
+      "affiliations": "National Taiwan University；National Institute of Informatics, Japan",
+      "category": "图像 · 编辑溯源／语义 payload",
+      "publication_status": "预印本；本轮未确认正式录用",
+      "publication_status_source": "https://arxiv.org/abs/2609.04709",
+      "presentation": "未核实展示类型",
+      "paper": "https://arxiv.org/abs/2609.04709",
+      "checked": "2026-11-04",
+      "resources": {
+        "project": [],
+        "github": [],
+        "huggingface_models": [],
+        "datasets": [],
+        "other_official_resources": []
+      },
+      "note": ""
+    },
+    {
+      "id": "wave_mark",
+      "title": "WaveMark: Robust Wavelet-Domain Image Watermarking for Diffusion Models",
+      "authors": [
+        "Cao, Jie",
+        "Li, Qi",
+        "Cheong, Chaklam",
+        "Jin, Yutong",
+        "Yu, Enze",
+        "Zhang, Zelin",
+        "Ni, Jianbing"
+      ],
+      "affiliations": "Queen’s University；Nanjing University",
+      "category": "图像 · 小波噪声编码",
+      "publication_status": "预印本；本轮未确认正式录用",
+      "publication_status_source": "https://arxiv.org/abs/2610.12952",
+      "presentation": "未核实展示类型",
+      "paper": "https://arxiv.org/abs/2610.12952",
+      "checked": "2026-11-04",
+      "resources": {
+        "project": [],
+        "github": [],
+        "huggingface_models": [],
+        "datasets": [],
+        "other_official_resources": []
+      },
+      "note": ""
+    },
+    {
+      "id": "claw",
+      "title": "CLaW: Codec-Guided Adaptive Latent Watermarking for Traceable Diffusion Image Generation",
+      "authors": [
+        "Song, Huangchao",
+        "Yu, Lingyun",
+        "Li, Cong",
+        "Jiang, Peiqi",
+        "Fang, Mingqi",
+        "Xie, Hongtao"
+      ],
+      "affiliations": "University of Science and Technology of China；Tianjin University",
+      "category": "图像 · 后段 latent 注入／预训练 codec",
+      "publication_status": "NeurIPS 2026 接收；作者 arXiv 明确标注，未据此宣称论文集已出版",
+      "publication_status_source": "https://arxiv.org/abs/2610.39160",
+      "presentation": "未核实展示类型",
+      "paper": "https://arxiv.org/abs/2610.39160",
+      "checked": "2026-11-04",
+      "resources": {
+        "project": [],
+        "github": [],
+        "huggingface_models": [],
+        "datasets": [],
+        "other_official_resources": []
+      },
+      "note": "需要预训练水印 codec；generation backbone 冻结与系统完全无训练不同。"
+    },
+    {
+      "id": "samp",
+      "title": "SAMP: Self-Adaptive Margin Prioritization For Robust Diffusion Watermarking",
+      "authors": [
+        "Xue, Yuhao",
+        "Zhou, Jiuan",
+        "Cheng, Yu",
+        "Yin, Zhaoxia"
+      ],
+      "affiliations": "East China Normal University；Shanghai Innovation Institute",
+      "category": "图像 · 自适应 margin",
+      "publication_status": "预印本；本轮未确认正式录用",
+      "publication_status_source": "https://arxiv.org/abs/2611.00069",
+      "presentation": "未核实展示类型",
+      "paper": "https://arxiv.org/abs/2611.00069",
+      "checked": "2026-11-04",
+      "resources": {
+        "project": [],
+        "github": [],
+        "huggingface_models": [],
+        "datasets": [],
+        "other_official_resources": []
+      },
+      "note": "页面显示提交日期与 arXiv 编号月份不一致；按直接检索得到的近期稿收录，不据编号推定确切首发日。"
+    },
+    {
+      "id": "waves",
+      "title": "WAVES: Benchmarking the Robustness of Image Watermarks",
+      "authors": [
+        "An, Bang",
+        "Ding, Mucong",
+        "Rabbani, Tahseen",
+        "Agrawal, Aakriti",
+        "Xu, Yuancheng",
+        "Deng, Chenghao",
+        "Zhu, Sicheng",
+        "Mohamed, Abdirisak",
+        "Wen, Yuxin",
+        "Goldstein, Tom",
+        "Huang, Furong"
+      ],
+      "affiliations": "University of Maryland, College Park；SAP Labs, LLC",
+      "category": "评测 · 图像鲁棒性",
+      "publication_status": "ICML 2024；正式论文集",
+      "publication_status_source": "https://proceedings.mlr.press/v235/an24a.html",
+      "presentation": "未核实展示类型",
+      "paper": "https://arxiv.org/abs/2401.08573",
+      "checked": "2026-11-04",
+      "resources": {
+        "project": [
+          "https://wavesbench.github.io/"
+        ],
+        "github": [
+          "https://github.com/umd-huang-lab/WAVES"
+        ],
+        "huggingface_models": [],
+        "datasets": [],
+        "other_official_resources": []
+      },
+      "note": ""
+    },
+    {
+      "id": "blackbox",
+      "title": "Black-Box Forgery Attacks on Semantic Watermarks for Diffusion Models",
+      "authors": [
+        "Müller, Andreas",
+        "Lukovnikov, Denis",
+        "Thietke, Jonas",
+        "Fischer, Asja",
+        "Quiring, Erwin"
+      ],
+      "affiliations": "Ruhr University Bochum",
+      "category": "安全 · 伪造／移植",
+      "publication_status": "CVPR 2025；正式论文集",
+      "publication_status_source": "https://openaccess.thecvf.com/content/CVPR2025/html/Muller_Black-Box_Forgery_Attacks_on_Semantic_Watermarks_for_Diffusion_Models_CVPR_2025_paper.html",
+      "presentation": "未核实展示类型",
+      "paper": "https://arxiv.org/abs/2412.03283",
+      "checked": "2026-11-04",
+      "resources": {
+        "project": [],
+        "github": [
+          "https://github.com/and-mill/semantic-forgery"
+        ],
+        "huggingface_models": [],
+        "datasets": [],
+        "other_official_resources": []
+      },
+      "note": ""
+    },
+    {
+      "id": "lfm_attack",
+      "title": "Exploring Weaknesses of Generative Image Watermarks against Latent Frequency Masking",
+      "authors": [
+        "Aistov, Kirill",
+        "Abud, Khaled",
+        "Serzhenko, Irina",
+        "Kovalev, Egor",
+        "Yakushev, Aleksey",
+        "Akimenkov, Aleksandr",
+        "Obydenkov, Dmitry",
+        "Markin, Yury",
+        "Lavrushkin, Sergey",
+        "Vatolin, Dmitriy",
+        "Antsiferova, Anastasia"
+      ],
+      "affiliations": "MSU AI Institute；Trusted AI Research Center RAS",
+      "category": "安全 · latent frequency masking",
+      "publication_status": "IEEE ICDM 2026 接收；作者 arXiv 明确标注",
+      "publication_status_source": "https://arxiv.org/abs/2610.02010",
+      "presentation": "未核实展示类型",
+      "paper": "https://arxiv.org/abs/2610.02010",
+      "checked": "2026-11-04",
+      "resources": {
+        "project": [],
+        "github": [],
+        "huggingface_models": [],
+        "datasets": [],
+        "other_official_resources": []
+      },
+      "note": ""
+    },
+    {
+      "id": "ldpc_security",
+      "title": "Cryptanalysis of LDPC-Based Pseudorandom Error-Correcting Codes",
+      "authors": [
+        "Tianrui Wang",
+        "Anyu Wang",
+        "Tianshuo Cong",
+        "Delong Ran",
+        "Jinyuan Liu",
+        "Xiaoyun Wang"
+      ],
+      "affiliations": "Tsinghua University／BNRist；Zhongguancun Laboratory；Shandong University；National Financial Cryptography Research Center；Shandong Institute of Blockchain",
+      "category": "安全 · LDPC-PRC 密码分析",
+      "publication_status": "USENIX Security 2026；正式论文集",
+      "publication_status_source": "https://www.usenix.org/conference/usenixsecurity26/presentation/wang-tianrui",
+      "presentation": "未核实展示类型",
+      "paper": "https://www.usenix.org/conference/usenixsecurity26/presentation/wang-tianrui",
+      "checked": "2026-11-04",
+      "resources": {
+        "project": [],
+        "github": [],
+        "huggingface_models": [],
+        "datasets": [],
+        "other_official_resources": [
+          "https://www.usenix.org/system/files/usenixsecurity26-wang-tianrui.pdf"
+        ]
+      },
+      "note": ""
+    }
+  ]
+}

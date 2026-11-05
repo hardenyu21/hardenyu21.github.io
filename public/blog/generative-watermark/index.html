@@ -1,0 +1,746 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="从消息编码、载体选择到同步与读出，梳理图像和视频生成模型的水印机制。收录 40 篇文献，对照鲁棒性、保真度、效率与安全性，提供可搜索的论文精读与证据索引。">
+  <meta name="theme-color" content="#f4f6f9">
+  <link rel="stylesheet" href="/theme.css">
+  <script src="/theme.js"></script>
+  <link rel="icon" href="/favicon-32x32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">
+  <link rel="canonical" href="https://hardenyu21.github.io/blog/generative-watermark/">
+  <link rel="stylesheet" href="/blog/article.css">
+  <link rel="stylesheet" href="/blog/catalog.css"><script type="module" src="/blog/catalog.js"></script>
+  <script type="module" src="/blog/article.js"></script>
+  <title>生成模型水印：从图像到视频 | Yu Huang</title>
+</head>
+<body id="top">
+  <a class="skip-link" href="#article-body">跳到正文</a>
+  <header class="site-header">
+    <a class="site-mark" href="/" aria-label="Home"><img src="/profile/site-mark-nav.png" alt=""></a>
+    <nav class="site-nav" aria-label="Primary navigation">
+      <a href="/#about">About</a><a href="/#news">News</a><a href="/#publications">Publications</a><a href="/#profile">Profile</a><a href="/blog/" aria-current="page">Blog</a>
+    </nav>
+  </header>
+  <div class="reading-progress" aria-hidden="true"><span id="reading-progress"></span></div>
+  <main class="article-page">
+    <nav class="article-breadcrumb" aria-label="Breadcrumb"><a href="/blog/">← Blog</a><span>Generative watermarking</span></nav>
+    <header class="article-heading">
+      <div class="article-meta"><span>Research notes</span><time datetime="2026-11-04">更新 2026-11-04</time><span>Yu Huang</span></div>
+      <h1><span>生成模型水印：</span><wbr><span>从图像到视频</span></h1>
+      <ul class="article-tags"><li>Generative Watermarking</li><li>Image &amp; Video</li><li>Literature Review</li></ul>
+    </header>
+    <div class="article-layout">
+      <aside class="article-sidebar" aria-label="章节导航">
+        <details class="article-navigation" open><summary>章节导航</summary><span class="toctitle">目录</span><ul>
+<li><a href="#foundations">1. 先明确：水印到底证明什么</a><ul>
+<li><a href="#11">1.1 四种任务不能共用一个“准确率”</a></li>
+<li><a href="#12">1.2 用一条通信链理解所有方法</a></li>
+<li><a href="#13-diffusion-latent">1.3 Diffusion 中有两个不同的 latent</a></li>
+</ul>
+</li>
+<li><a href="#map">2. 方法地图：写入位置与学习方式</a><ul>
+<li><a href="#21">2.1 三条阅读主线</a></li>
+</ul>
+</li>
+<li><a href="#principles">3. 三个基础问题：分布、纠错、盲提取</a><ul>
+<li><a href="#31">3.1 “保持分布”到底保持了什么</a></li>
+<li><a href="#32">3.2 加密、纠错和认证分别负责什么</a></li>
+<li><a href="#33-blind">3.3 “Blind”需要列出接收端实际知道什么</a></li>
+</ul>
+</li>
+<li><a href="#image">4. 图像生成：重点论文精读</a><ul>
+<li><a href="#read-stable">4.1 Stable Signature：把固定指纹写进 decoder</a></li>
+<li><a href="#read-tree">4.2 Tree-Ring：在噪声 Fourier 域放可匹配结构</a></li>
+<li><a href="#read-gs">4.3 Gaussian Shading：让 bit 决定高斯采样区间</a></li>
+<li><a href="#read-prc">4.4 PRC Watermark：把隐蔽性与纠错放进同一个码</a></li>
+<li><a href="#read-aqua">4.5 WOUAF 与 AquaLoRA：同一个训练框架承载多个身份</a></li>
+<li><a href="#read-ar">4.6 WMAR 与 BitMark：AR 图像不是“直接套 LLM 水印”</a></li>
+<li><a href="#read-post">4.7 后处理方法仍然是强对照</a></li>
+<li><a href="#read-alternatives">4.8 三条补充路线：检索、隐藏与反演修复</a></li>
+</ul>
+</li>
+<li><a href="#video">5. 视频生成：时间维度改变了什么</a><ul>
+<li><a href="#51-t">5.1 视频多出来的不是简单的 T 倍载体</a></li>
+<li><a href="#read-videoseal">5.2 Video Seal：高效的输出端视频水印</a></li>
+<li><a href="#read-videoshield">5.3 VideoShield：从重复码到视频噪声模板</a></li>
+<li><a href="#read-videomark">5.4 VideoMark：帧内 PRC 与帧间序列匹配</a></li>
+<li><a href="#read-sigmark">5.5 SIGMark：先恢复 VAE 分组，再反演</a></li>
+<li><a href="#read-spd">5.6 LVMark 与 SPDMark：训练写入映射，省去扩散反演</a></li>
+</ul>
+</li>
+<li><a href="#recent">6. 近期变化：读出、信道和语义绑定</a><ul>
+<li><a href="#read-osi">6.1 OSI：恢复 message 所需的符号，不必精确恢复噪声</a></li>
+<li><a href="#read-claw">6.2 CLaW：冻结主干，用预训练 codec 控制后段注入</a></li>
+<li><a href="#63">6.3 新工作分别补了哪一块</a></li>
+</ul>
+</li>
+<li><a href="#comparison">7. 生成内与后处理：优势应如何比较</a><ul>
+<li><a href="#71">7.1 优势来自具体结构，不来自名称</a></li>
+<li><a href="#72">7.2 对流式与多镜头，目前能得出什么</a></li>
+</ul>
+</li>
+<li><a href="#evaluation">8. 实验怎么看：别让一个平均数掩盖问题</a><ul>
+<li><a href="#81">8.1 一张表至少同时报告这些量</a></li>
+<li><a href="#82">8.2 攻击分层，尤其要测试编辑</a></li>
+<li><a href="#83-message">8.3 责任追溯比 message 恢复多一层要求</a></li>
+<li><a href="#robustness">8.4 鲁棒性速查：哪些条件下有效，哪些条件下失效</a></li>
+</ul>
+</li>
+<li><a href="#reading">9. 建议怎样读、怎样选基线</a></li>
+<li><a href="#resources">10. 文献与官方资源</a></li>
+<li><a href="#scope">11. 范围与版本说明</a></li>
+</ul>
+</details>
+      </aside>
+      <article id="article-body" class="article-body"><nav class="toolbar" aria-label="快速导航"><a href="#image">图像方法</a><a href="#video">视频方法</a><a href="#recent">近期进展</a><a href="#comparison">路线比较</a><a href="#robustness">鲁棒性结果</a><a href="#resources">40 篇文献</a><a href="generative_watermark_survey.md" download>正文 Markdown</a><a href="generative_watermark_resources.md" download>文献与资源</a></nav>
+<p><strong>学术综述与重点论文精读 · 文献核实至 2026-11-04</strong></p>
+<p>生成模型水印的核心问题，是让一段信息经过“生成—传播—编辑”后仍可被可靠读出。图像工作已经形成初始噪声编码、生成器参数调制、latent 注入和输出端水印等路线；视频进一步引入时间压缩、帧对应关系、长时生成与跨镜头聚合。理解这些方法，最好先看它们建立了怎样的写入—读出通道，再看用了什么网络或密码学编码。</p>
+<p>本文聚焦<strong>生成内容中的不可见水印</strong>，覆盖 diffusion / flow matching 与 autoregressive 图像生成，以及视频生成。通用图像、视频后处理方法作为必要对照；模型所有权触发器、训练集防盗、可见 Logo 与文件元数据签名不作为主体。重要论文展开到算法、关键实验和适用条件，较新的预印本另行标明；不把产品宣传当学术证据，不把局部实验结果外推为普遍保证。</p>
+<div class="reading-route"><strong>阅读路线</strong><p>先读第 1–3 节建立概念 → 第 4 节理解图像方法 → 第 5 节看视频特有问题 → 第 6 节看近期变化 → 第 7–8 节比较与评测。直接看结果可跳到<a href="#robustness">鲁棒性速查</a>；全部40篇的评测设置、代表数值、画质和开销集中在文献卡片中。</p></div>
+
+<h2 id="foundations">1. 先明确：水印到底证明什么</h2>
+<h3 id="11">1.1 四种任务不能共用一个“准确率”</h3>
+<div aria-label="比较表，可横向滚动" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>任务</th>
+<th>输入与输出</th>
+<th>合理的主要指标</th>
+<th>容易混淆的地方</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>水印检测（zero-bit）</td>
+<td>输入内容与系统密钥，输出是否存在该水印</td>
+<td>固定 FPR 下的 TPR、ROC/AUC</td>
+<td>检测成功不等于恢复出了任意 message</td>
+</tr>
+<tr>
+<td>消息恢复（multi-bit）</td>
+<td>输入内容，输出未知的 bit 串</td>
+<td>BER、完整 message 恢复率、拒绝率</td>
+<td>平均 bit accuracy 高，不等于整条消息正确</td>
+</tr>
+<tr>
+<td>用户／模型溯源</td>
+<td>提取指纹后查询注册库，或在候选指纹中匹配</td>
+<td>正确归属率、误归属率、开放集拒绝率</td>
+<td>必须交代候选数，以及是否知道待验证的目标指纹</td>
+</tr>
+<tr>
+<td>篡改定位／多来源分解</td>
+<td>输出受影响区域、帧或多个来源</td>
+<td>定位精度、召回、时间／空间分辨率</td>
+<td>鲁棒水印要保留身份，脆弱水印要感知修改，两者目标不同</td>
+</tr>
+</tbody>
+</table></div>
+<p>把水印用于责任追溯，需要的不仅是“检测到 AI”：还需要可信的 ID 分配、密钥管理、拒绝陌生内容的规则，以及对伪造／移植攻击的防御。水印命中提供的是<strong>与某个发行系统关联的证据</strong>，不能独立证明视频叙述真实、账号操作者身份或法律责任；未检出也不能推出内容真实拍摄。</p>
+<h3 id="12">1.2 用一条通信链理解所有方法</h3>
+<p>设消息为 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>m</mi><mo>∈</mo><mo stretchy="false">{</mo><mn>0</mn><mo>,</mo><mn>1</mn><msup><mo stretchy="false">}</mo><mrow><mi>B</mi></mrow></msup></mrow></math>，密钥为 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>k</mi></mrow></math>，内容条件为 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>c</mi></mrow></math>，生成随机性为 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>r</mi></mrow></math>。写入器产生内容，攻击或传播过程记作 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>A</mi></mrow></math>，读出器估计消息：</p>
+<p><div aria-label="x_w=G_{\theta,k}(c,r,m),\qquad y=A(x_w),\qquad \widehat m=R_k(y)." class="math-block"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>x</mi><mi>w</mi></msub><mo>=</mo><msub><mi>G</mi><mrow><mi>θ</mi><mo>,</mo><mi>k</mi></mrow></msub><mo stretchy="false">(</mo><mi>c</mi><mo>,</mo><mi>r</mi><mo>,</mo><mi>m</mi><mo stretchy="false">)</mo><mo>,</mo><mspace width="2em"></mspace><mi>y</mi><mo>=</mo><mi>A</mi><mo stretchy="false">(</mo><msub><mi>x</mi><mi>w</mi></msub><mo stretchy="false">)</mo><mo>,</mo><mspace width="2em"></mspace><mover><mi>m</mi><mo>^</mo></mover><mo>=</mo><msub><mi>R</mi><mi>k</mi></msub><mo stretchy="false">(</mo><mi>y</mi><mo stretchy="false">)</mo><mo>.</mo></mrow></math></div></p>
+<p>后处理方法把第一步换成 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>x</mi><mo>=</mo><msub><mi>G</mi><mi>θ</mi></msub><mo stretchy="false">(</mo><mi>c</mi><mo>,</mo><mi>r</mi><mo stretchy="false">)</mo></mrow></math>、<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>x</mi><mi>w</mi></msub><mo>=</mo><msub><mi>W</mi><mi>ϕ</mi></msub><mo stretchy="false">(</mo><mi>x</mi><mo>,</mo><mi>m</mi><mo stretchy="false">)</mo></mrow></math>。这里有三个可以独立改进的对象：<strong>编码</strong>把消息映射为有冗余的符号；<strong>载体</strong>决定这些符号以什么形式进入内容；<strong>读出器</strong>把受损观测变成符号置信度，再纠错。密钥随机化不等于纠错，纠错也不能解决一个完全不可观测的通道。</p>
+<div class="pipeline"><div><b>Message</b><span>ID／任意 bit 串</span></div><i>→</i><div><b>编码与写入</b><span>冗余、密钥、载体</span></div><i>→</i><div><b>生成与传播</b><span>VAE、压缩、编辑</span></div><i>→</i><div><b>同步与读出</b><span>配准、软信息、纠错</span></div></div>
+<p>这是本文的统一教学框架，不代表某篇论文使用了完全相同的模块。</p>
+<h3 id="13-diffusion-latent">1.3 Diffusion 中有两个不同的 latent</h3>
+<p>在常见 latent diffusion 中，初始高斯噪声 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>z</mi><mi>T</mi></msub></mrow></math> 经过采样器得到最终内容 latent <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>z</mi><mn>0</mn></msub></mrow></math>，再由 VAE decoder <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>D</mi></mrow></math> 变成图像／视频。收到成片后，VAE encoder <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>E</mi></mrow></math> 得到 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mover><mi>z</mi><mo>^</mo></mover><mn>0</mn></msub><mo>=</mo><mi>E</mi><mo stretchy="false">(</mo><mi>y</mi><mo stretchy="false">)</mo></mrow></math>；进一步做扩散反演才得到 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mover><mi>z</mi><mo>^</mo></mover><mi>T</mi></msub></mrow></math>。</p>
+<p><div aria-label="z_T\ \xrightarrow{\text{sampling}}\ z_0\ \xrightarrow{D}\ x,
+\qquad y\ \xrightarrow{E}\ \widehat z_0\ \xrightarrow{\text{inversion}}\ \widehat z_T." class="math-block"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>z</mi><mi>T</mi></msub><mtext> </mtext><mover><mstyle scriptlevel="0"><mo>→</mo></mstyle><mpadded height="-.2em" lspace="0.556em" voffset="-.2em" width="+0.833em"><mrow><mtext>sampling</mtext></mrow><mspace depth=".25em"></mspace></mpadded></mover><mtext> </mtext><msub><mi>z</mi><mn>0</mn></msub><mtext> </mtext><mover><mstyle scriptlevel="0"><mo>→</mo></mstyle><mpadded height="-.2em" lspace="0.556em" voffset="-.2em" width="+0.833em"><mrow><mi>D</mi></mrow><mspace depth=".25em"></mspace></mpadded></mover><mtext> </mtext><mi>x</mi><mo>,</mo><mspace width="2em"></mspace><mi>y</mi><mtext> </mtext><mover><mstyle scriptlevel="0"><mo>→</mo></mstyle><mpadded height="-.2em" lspace="0.556em" voffset="-.2em" width="+0.833em"><mrow><mi>E</mi></mrow><mspace depth=".25em"></mspace></mpadded></mover><mtext> </mtext><msub><mover><mi>z</mi><mo>^</mo></mover><mn>0</mn></msub><mtext> </mtext><mover><mstyle scriptlevel="0"><mo>→</mo></mstyle><mpadded height="-.2em" lspace="0.556em" voffset="-.2em" width="+0.833em"><mrow><mtext>inversion</mtext></mrow><mspace depth=".25em"></mspace></mpadded></mover><mtext> </mtext><msub><mover><mi>z</mi><mo>^</mo></mover><mi>T</mi></msub><mo>.</mo></mrow></math></div></p>
+<p><strong>VAE encode 不是扩散反演。</strong> <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>E</mi><mo stretchy="false">(</mo><mi>D</mi><mo stretchy="false">(</mo><msub><mi>z</mi><mn>0</mn></msub><mo stretchy="false">)</mo><mo stretchy="false">)</mo></mrow></math> 通常也不等于 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>z</mi><mn>0</mn></msub></mrow></math>：有损压缩、量化和分布变化都会产生偏差。噪声水印通常需要走到 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mover><mi>z</mi><mo>^</mo></mover><mi>T</mi></msub></mrow></math>，生成器微调方法通常训练一个从 RGB 直接读 message 的网络；近期也有直接从重新编码 latent 读出的路线。本文统一用 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>z</mi><mi>T</mi></msub></mrow></math> 表示噪声端；个别 flow-matching 论文的时间方向记号相反，比较时看含义而不是下标。</p>
+<h2 id="map">2. 方法地图：写入位置与学习方式</h2>
+<div aria-label="比较表，可横向滚动" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>路线</th>
+<th>写入位置</th>
+<th>典型读出</th>
+<th>代表工作</th>
+<th>主要成本或条件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>输出端水印</td>
+<td>已生成 RGB 图像／视频</td>
+<td>训练过的 RGB extractor</td>
+<td>HiDDeN、TrustMark、WAM、Video Seal、Pixel Seal、VINE</td>
+<td>额外写入网络；优点是与底座解耦</td>
+</tr>
+<tr>
+<td>初始噪声编码</td>
+<td>生成前的 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>z</mi><mi>T</mi></msub></mrow></math></td>
+<td>VAE encode + 反演 + 统计检验／解码</td>
+<td>Tree-Ring、Gaussian Shading、PRC、VideoShield、VideoMark、SIGMark</td>
+<td>写入较轻；反演、同步和密钥方案往往更复杂</td>
+</tr>
+<tr>
+<td>VAE decoder 水印</td>
+<td>最终 latent 到 RGB 的映射</td>
+<td>训练过的 RGB extractor</td>
+<td>Stable Signature、WOUAF、LVMark、SPDMark</td>
+<td>需要训练；通常不需要生成主干反演</td>
+</tr>
+<tr>
+<td>去噪主干权重水印</td>
+<td>U-Net／其他生成主干的参数</td>
+<td>训练过的 RGB extractor</td>
+<td>AquaLoRA</td>
+<td>训练与模型分发成本；比独立后处理模块更深入生成器</td>
+</tr>
+<tr>
+<td>采样中 latent 注入</td>
+<td>去噪过程中的 latent</td>
+<td>已学习的 extractor 或其他匹配器</td>
+<td>CLaW、SAMP 等</td>
+<td>冻结主干不代表整个系统从未训练；反馈可能增加推理成本</td>
+</tr>
+<tr>
+<td>AR 采样水印</td>
+<td>离散 token／bit 的采样分布</td>
+<td>重新 tokenize 后做统计检验</td>
+<td>WMAR、BitMark</td>
+<td>关键是 token 往返一致性与空间同步</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>“用了生成模型”与“给生成过程加水印”不是一回事。</strong> VINE 用生成先验构建水印写入器，但接收一张已有图像做嵌入；COVER 用视频 VAE 作为先验，也可处理已有视频。这与只在生成器初始噪声中写入的 VideoShield 属于不同接口。</p>
+<p><strong>Training-free 至少要拆成三问：</strong> 是否训练生成主干，是否训练水印 encoder／extractor，是否每张图／每条视频执行优化。Tree-Ring 和 Gaussian Shading 不训练水印网络；OSI 不需要重新训练写入器，但训练了读出网络；CLaW 冻结生成主干，仍依赖预训练水印 codec。逐样本优化虽然不更新模型参数，也不能被当成零开销。</p>
+<h3 id="21">2.1 三条阅读主线</h3>
+<ul>
+<li><strong>恢复什么表示：</strong> Tree-Ring → Gaussian Shading → PRC → OSI。由噪声图案匹配，走向带码字的符号恢复，再到只学习任务所需的符号。</li>
+<li><strong>怎样把写入成本摊到训练：</strong> Stable Signature → WOUAF／AquaLoRA → LVMark／SPDMark。由固定签名走向可变 message，再处理视频的时间一致性与帧级指纹。</li>
+<li><strong>怎样处理错位：</strong> WAM／SyncSeal → VideoMark → SIGMark。空间局部来源、几何配准、时间序列匹配、因果 VAE 分组是相关但不同的问题。</li>
+</ul>
+<h2 id="principles">3. 三个基础问题：分布、纠错、盲提取</h2>
+<h3 id="31">3.1 “保持分布”到底保持了什么</h3>
+<p>Gaussian Shading 类方法把等概率 bit 映射到等概率高斯区间。最简单的单 bit 写法是：</p>
+<p><div aria-label="z_i=(2b_i-1)|g_i|,\qquad g_i\sim\mathcal N(0,1)." class="math-block"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>z</mi><mi>i</mi></msub><mo>=</mo><mo stretchy="false">(</mo><mn>2</mn><msub><mi>b</mi><mi>i</mi></msub><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mo stretchy="false">|</mo><msub><mi>g</mi><mi>i</mi></msub><mo stretchy="false">|</mo><mo>,</mo><mspace width="2em"></mspace><msub><mi>g</mi><mi>i</mi></msub><mi>~</mi><mi mathvariant="script">N</mi><mo stretchy="false">(</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo stretchy="false">)</mo><mo>.</mo></mrow></math></div></p>
+<p>若 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>b</mi><mi>i</mi></msub></mrow></math> 真正独立且均匀，正、负半高斯混合后仍是标准高斯。但<strong>固定 message、固定 key 下的条件分布</strong>和<strong>对随机化取平均的分布</strong>是不同对象。使用流密码或 PRC 时，还要区分信息论的完全相同与计算上的不可区分。只检查均值、方差或单坐标直方图，并不能证明高维联合分布没有改变。</p>
+<p>分布保持不要求同 seed 的 watermarked 图像与 clean 图像逐像素相同。两次采样可以生成不同而同样高质量的图像。对初始噪声改写，FID／生成质量与多样性是必要维度；对同一图像加小残差，PSNR、LPIPS 更直接；对编辑模型，还要保留编辑成功率。不能拿不同任务的“保真”指标相互替代。<a href="#paper-gaussian_shading">Gaussian Shading</a> <a href="#paper-prc">PRC</a></p>
+<h3 id="32">3.2 加密、纠错和认证分别负责什么</h3>
+<div aria-label="比较表，可横向滚动" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>组件</th>
+<th>解决的问题</th>
+<th>没有自动解决的问题</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>流密码／伪随机掩码</td>
+<td>隐藏重复结构，生成带 key 的随机化映射</td>
+<td>反演误差、删帧后的索引错位</td>
+</tr>
+<tr>
+<td>重复码／ECC</td>
+<td>在一定错误或擦除范围内恢复消息</td>
+<td>所有副本相关失效；几何错位导致读到别的位置</td>
+</tr>
+<tr>
+<td>PRC</td>
+<td>兼顾可纠错结构与无 key 观察者难以区分码字的目标</td>
+<td>任意攻击下的恢复；任意参数下的密码学安全</td>
+</tr>
+<tr>
+<td>MAC／签名／注册表</td>
+<td>验证消息来源或绑定发行记录</td>
+<td>阻止合法水印被搬到另一份内容</td>
+</tr>
+<tr>
+<td>同步码／定位信号</td>
+<td>恢复空间、时间坐标或片段边界</td>
+<td>把已经消失的内容信息重新生成出来</td>
+</tr>
+</tbody>
+</table></div>
+<p>例如重复 bit <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>r</mi></mrow></math> 与密钥流 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>s</mi></mrow></math> XOR 后受到符号错误 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>e</mi></mrow></math>，再 XOR 同一 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>s</mi></mrow></math>，得到的是 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>r</mi><mo>⊕</mo><mi>e</mi></mrow></math>。流密码没有替你纠错，也不会像某些分组密码工作模式那样把一个错误扩散至整块；真正的纠错来自后续投票或 ECC。若错的是坐标，解密使用了错误位置的 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>s</mi></mrow></math>，性质就完全不同。</p>
+<h3 id="33-blind">3.3 “Blind”需要列出接收端实际知道什么</h3>
+<p>一个方法可能不需要 clean 图像，却仍需要已注册的目标 message、每视频模板或原始帧数；另一个方法能直接读出未知 message，但仍要使用模型、密钥集合和固定码长。应明确区分：</p>
+<ol>
+<li><strong>无 clean 参考</strong>：不需要原始未加水印内容。</li>
+<li><strong>未知 payload 解码</strong>：不把正确 message 作为输入或候选答案直接提供给 reader。</li>
+<li><strong>未知生成信息</strong>：不需要原 prompt、seed 或完整生成轨迹。</li>
+<li><strong>未知边界／坐标</strong>：不知道原裁剪位置、原帧号、chunk 边界，需自行同步。</li>
+</ol>
+<p>后文对 VideoMark、SIGMark、SPDMark 分别说明这些条件。框架图上写一个“decoder”并不足以证明四种 blind 条件都满足。</p>
+<h2 id="image">4. 图像生成：重点论文精读</h2>
+<h3 id="read-stable">4.1 Stable Signature：把固定指纹写进 decoder</h3>
+<p><strong>研究问题。</strong> 生成服务能否让每次输出自动带有签名，而不用每张图再调用一个独立 embedder？Stable Signature 将写入行为根植于 latent diffusion 的 VAE decoder。<a href="#paper-stable_signature">ICCV 2023 论文与资源</a></p>
+<p><strong>训练分成两步。</strong> 先通过已有图像训练水印 encoder 与 extractor，让 extractor 能在攻击后识别 bit；再保留这个 extractor，微调生成模型的 VAE decoder，使它对不同内容 latent 的输出都含同一目标签名。去噪主干保持不动。第二阶段可以理解为：</p>
+<p><div aria-label="\min_{\theta_D}\;\mathbb E_z\big[\mathcal L_{\rm msg}(R(D_{\theta_D}(z)),m_*)+\lambda\mathcal L_{\rm image}(D_{\theta_D}(z),D_{\theta_D^0}(z))\big]." class="math-block"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mo>min</mo><mrow><msub><mi>θ</mi><mi>D</mi></msub></mrow></msub><mspace width="0.278em"></mspace><msub><mi mathvariant="double-struck">E</mi><mi>z</mi></msub><mo maxsize="1.2em" minsize="1.2em">[</mo><msub><mi mathvariant="script">L</mi><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">g</mi></mrow></msub><mo stretchy="false">(</mo><mi>R</mi><mo stretchy="false">(</mo><msub><mi>D</mi><mrow><msub><mi>θ</mi><mi>D</mi></msub></mrow></msub><mo stretchy="false">(</mo><mi>z</mi><mo stretchy="false">)</mo><mo stretchy="false">)</mo><mo>,</mo><msub><mi>m</mi><mo>*</mo></msub><mo stretchy="false">)</mo><mo>+</mo><mi>λ</mi><msub><mi mathvariant="script">L</mi><mrow><mi mathvariant="normal">i</mi><mi mathvariant="normal">m</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">g</mi><mi mathvariant="normal">e</mi></mrow></msub><mo stretchy="false">(</mo><msub><mi>D</mi><mrow><msub><mi>θ</mi><mi>D</mi></msub></mrow></msub><mo stretchy="false">(</mo><mi>z</mi><mo stretchy="false">)</mo><mo>,</mo><msub><mi>D</mi><mrow><msubsup><mi>θ</mi><mi>D</mi><mn>0</mn></msubsup></mrow></msub><mo stretchy="false">(</mo><mi>z</mi><mo stretchy="false">)</mo><mo stretchy="false">)</mo><mo maxsize="1.2em" minsize="1.2em">]</mo><mo>.</mo></mrow></math></div></p>
+<p>此式概括其学习目标，省略具体损失实现。固定的 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>m</mi><mo>*</mo></msub></mrow></math> 被 decoder 学会；读出时从 RGB 直接提取 bit，或与预登记签名比较。它无需重建生成 seed，也无需扩散反演。</p>
+<p><strong>为什么能工作。</strong> 写入器与 reader 通过训练建立了通道；保真约束控制 decoder 对图像的改变。解码器本就是所有生成内容的必经之路，因此固定签名可以在不同 prompt 上复用。它不是“VAE 天然会保存任意 bit”，而是专门训练了这个性质。</p>
+<p><strong>实验怎样读。</strong> 原文既评估模型来源检测，也做多用户指纹归属实验，说明动机不只限于内容检测。要同时看低误报阈值、用户候选数量和攻击后的表现。固定签名 decoder 与“同一个模型每个请求直接换任意 message”不是同一种接口；大量用户部署要计算 decoder／适配器分发与管理成本。</p>
+<p><strong>适用边界。</strong> 拿到模型并能替换 VAE 的攻击者可以绕开这个特定组件；所以黑盒生成服务和开放权重分发的威胁模型不能混用。对视频迁移还需要考虑 3D decoder、时间一致性与攻击增强，不能仅把图像 decoder 微调权重复制过去。</p>
+<h3 id="read-tree">4.2 Tree-Ring：在噪声 Fourier 域放可匹配结构</h3>
+<p><strong>核心设计。</strong> 在生成前对初始噪声做 FFT，在选定频域区域替换为 key 对应的图案，再逆变换，随后正常生成。论文比较 zeros、random 和 rings 图案；同半径环上的共同结构旨在增强某些变换下的可识别性。<a href="#paper-tree_ring">NeurIPS 2023 原文</a></p>
+<p><strong>读取不是对 RGB 做 FFT。</strong> 它先把图像编码回 latent，再做扩散近似反演，得到估计初始噪声；然后在相同 Fourier 区域与 key 匹配：</p>
+<p><div aria-label="d(y,k)=\frac{1}{|M|}\sum_{i\in M}|\mathcal F(\widehat z_T)_i-k_i|." class="math-block"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>d</mi><mo stretchy="false">(</mo><mi>y</mi><mo>,</mo><mi>k</mi><mo stretchy="false">)</mo><mo>=</mo><mfrac><mrow><mn>1</mn></mrow><mrow><mo stretchy="false">|</mo><mi>M</mi><mo stretchy="false">|</mo></mrow></mfrac><munder><mo>∑</mo><mrow><mi>i</mi><mo>∈</mo><mi>M</mi></mrow></munder><mo stretchy="false">|</mo><mi mathvariant="script">F</mi><mo stretchy="false">(</mo><msub><mover><mi>z</mi><mo>^</mo></mover><mi>T</mi></msub><msub><mo stretchy="false">)</mo><mi>i</mi></msub><mo>−</mo><msub><mi>k</mi><mi>i</mi></msub><mo stretchy="false">|</mo><mo>.</mo></mrow></math></div></p>
+<p>低距离表示更接近目标指纹。论文另给出统计检验；官方实现有距离与 p-value 两条路径，复现要说明使用哪条。Rings 是一种指纹检测设计，不宜直接当成“任意 B-bit 全部读出”的结果。</p>
+<p><strong>为什么有效。</strong> 写入与读取回到相同的载体坐标系，多个频域位置联合提供证据。它不要求反演完全精确，只要求误差没有淹没匹配结构。环的对称性是设计直觉，最终像素攻击还要经过 VAE 和反演，不能据此声称对所有图像旋转都严格不变。</p>
+<p><strong>关键证据。</strong> 原论文 Stable Diffusion / Rings 表中，clean TPR@1% FPR 为 1.000，表列 adversarial 汇总 TPR 为 0.694、AUC 为 0.975。这组数字的意义在于：高 AUC 与严格阈值下的成功率不是一回事；它没有测出“97.5% 的 message 完整恢复”。</p>
+<p><strong>RingID 的推进。</strong> RingID 进一步研究多个 key 的区分、频域设计与识别鲁棒性。它适合放在“候选身份识别”路线里理解，不能仅因题名出现 multi-key 就等同于无参考的任意 payload 解码。本轮未确认其正式录用，单列为预印本。<a href="#paper-ringid">RingID</a></p>
+<h3 id="read-gs">4.3 Gaussian Shading：让 bit 决定高斯采样区间</h3>
+<p><strong>相对 Tree-Ring 改了什么。</strong> 它把 message 直接映射为高斯采样区间，而不是替换一块 Fourier 图案。payload 先重复展开，再经随机化；若每个坐标携带 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>ℓ</mi></mrow></math> 位，合成整数 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>a</mi><mo>∈</mo><mo stretchy="false">{</mo><mn>0</mn><mo>,</mo><mi>…</mi><mo>,</mo><msup><mn>2</mn><mi>ℓ</mi></msup><mo>−</mo><mn>1</mn><mo stretchy="false">}</mo></mrow></math>，用标准高斯 CDF <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>Φ</mi></mrow></math>：</p>
+<p><div aria-label="u\sim U(0,1),\qquad z=\Phi^{-1}\!\left(\frac{a+u}{2^\ell}\right),\qquad \widehat a=\lfloor2^\ell\Phi(\widehat z)\rfloor." class="math-block"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>u</mi><mi>~</mi><mi>U</mi><mo stretchy="false">(</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo stretchy="false">)</mo><mo>,</mo><mspace width="2em"></mspace><mi>z</mi><mo>=</mo><msup><mi>Φ</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup><mspace width="negativethinmathspace"></mspace><mrow><mo fence="true" form="prefix" stretchy="true">(</mo><mfrac><mrow><mi>a</mi><mo>+</mo><mi>u</mi></mrow><mrow><msup><mn>2</mn><mi>ℓ</mi></msup></mrow></mfrac><mo fence="true" form="postfix" stretchy="true">)</mo></mrow><mo>,</mo><mspace width="2em"></mspace><mover><mi>a</mi><mo>^</mo></mover><mo>=</mo><mi>⌊</mi><msup><mn>2</mn><mi>ℓ</mi></msup><mi>Φ</mi><mo stretchy="false">(</mo><mover><mi>z</mi><mo>^</mo></mover><mo stretchy="false">)</mo><mi>⌋</mi><mo>.</mo></mrow></math></div></p>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>ℓ</mi><mo>=</mo><mn>1</mn></mrow></math> 就对应正、负半高斯。每个区间等概率，提供了分布保持论证的基础。<a href="#paper-gaussian_shading">CVPR 2024 原文</a></p>
+<p><strong>完整链路。</strong> message → 重复／随机化 → 区间采样 → 正常生成；图像 → VAE encode → DDIM inversion → 区间判决 → 去随机化 → 多数投票。论文中的 watermark diffusion 指消息的复制展开，并非又执行一次生成去噪。</p>
+<p><strong>它为何能承受误差。</strong> 对符号编码，不必把每个噪声数值精确恢复，只需足够多副本仍落在正确半轴。绝对值接近零的位置更容易翻转；重复率越大，单位消息占用载体越多。如果错误相关，收益会低于独立二项模型的预测。因此容量、鲁棒性与视频长度必须一起报告。</p>
+<p><strong>实验与论证的边界。</strong> 论文在多个 Stable Diffusion 版本上测试常规与去除攻击，并同时讨论检测和溯源。“performance-lossless”针对特定随机化条件下的生成分布，不等于每个 seed 的画面都不变，也不等于任意裁剪后坐标仍然对齐。经典方案的 per-image 随机化材料及验证搜索成本也是部署问题。</p>
+<p><strong>Gaussian Shading++。</strong> 后续工作用双通道设计，把伪随机化所需的随机 seed 通过 PRC 一起传递，目标是在固定系统 key 下减少逐图密钥管理。重要变化是“随机化信息如何被接收端取得”，不是简单换一个更强的流密码；它仍需建立可用的反演通道。<a href="#paper-gs_plus">GS++ 原文</a></p>
+<h3 id="read-prc">4.4 PRC Watermark：把隐蔽性与纠错放进同一个码</h3>
+<p><strong>研究问题。</strong> 普通纠错码有结构，可能使含水印噪声容易被区分；完全随机串又没有可利用的纠错关系。PRC（pseudorandom error-correcting code）试图同时满足：有 key 的接收者能检测／解码，无 key 的有效计算攻击者难以区分码字与随机串。<a href="#paper-prc">ICLR 2025 原文</a></p>
+<p>随机化码字 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>c</mi><mo>=</mo><msub><mrow><mi mathvariant="normal">E</mi><mi mathvariant="normal">n</mi><mi mathvariant="normal">c</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">d</mi><mi mathvariant="normal">e</mi></mrow><mi>k</mi></msub><mo stretchy="false">(</mo><mi>m</mi><mi>;</mi><mi>ρ</mi><mo stretchy="false">)</mo></mrow></math> 被映射为噪声符号：</p>
+<p><div aria-label="z_T=(2c-1)\odot|\epsilon|,\qquad\epsilon\sim\mathcal N(0,I)." class="math-block"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>z</mi><mi>T</mi></msub><mo>=</mo><mo stretchy="false">(</mo><mn>2</mn><mi>c</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mo>⊙</mo><mo stretchy="false">|</mo><mi>ϵ</mi><mo stretchy="false">|</mo><mo>,</mo><mspace width="2em"></mspace><mi>ϵ</mi><mi>~</mi><mi mathvariant="script">N</mi><mo stretchy="false">(</mo><mn>0</mn><mo>,</mo><mi>I</mi><mo stretchy="false">)</mo><mo>.</mo></mrow></math></div></p>
+<p>生成阶段无需训练水印网络；检测先恢复近似噪声，再利用隐藏校验关系。论文实现使用 LDPC 类 PRC 并支持 soft decisions；zero-bit Detect 和多 bit Decode 是两个不同任务，Decode 更困难、成本也更高。</p>
+<p><strong>为什么 soft information 重要。</strong> 反演值的正负给出硬判决，距离零的大小还提供置信度。将全部坐标先压成 0/1，会丢掉“这个符号很不确定”的信息。软译码利用多个校验关系共同解释受损码字，而非简单逐位匹配。原论文还使用比朴素 DDIM 更精细的反演方案；不能把其结果全归功于“换了纠错码”。</p>
+<p><strong>实验支持什么。</strong> 论文在 SD2.1 上比较生成质量、攻击后的检测与多 bit 编码；报告了攻击下可用的 512-bit 配置，以及无攻击时更高容量。它们不是同一个强攻击协议下的统一容量承诺，也不是对现代视频 VAE 的证明。</p>
+<p><strong>2026 年必须补看的安全更新。</strong> USENIX Security 2026 对实用 LDPC-PRC 的具体构造和参数提出了区分与其他攻击，并给出防御建议。其结论约束了“理论上不可检测”在实用参数下的解读：应核对代码实例、样本访问条件和安全级别，不能仅引用最初定义便声称实现达到 128-bit 安全。该分析也不等价于证明所有未来 PRC 构造都不可能安全。<a href="#paper-ldpc_security">密码分析原文</a></p>
+<h3 id="read-aqua">4.5 WOUAF 与 AquaLoRA：同一个训练框架承载多个身份</h3>
+<p>Stable Signature 主要学习固定签名；WOUAF 使用由用户 fingerprint 控制的权重调制，让模型输出与用户身份关联。它展示了“模型分发—输出指纹—用户归属”的完整问题，而非只判断有没有标记。<a href="#paper-wouaf">WOUAF · CVPR 2024</a></p>
+<p><strong>AquaLoRA 将写入推进到去噪主干。</strong> 第一阶段在冻结 VAE 的 latent 中训练 message encoder 和 RGB reader：message 生成与内容无关的 latent 残差，解码后应可恢复；质量参照是 VAE 重建，避免要求水印网络顺便补偿 VAE 本身的损失。第二阶段用 LoRA 让 U-Net 学到这类水印偏移。<a href="#paper-aqualora">AquaLoRA · ICML 2024</a></p>
+<p>消息条件通过低秩更新中的 scaling matrix 进入：</p>
+<p><div aria-label="\Delta W(m)=A\,S(m)\,B,\qquad W_m=W+\alpha\Delta W(m)." class="math-block"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>Δ</mi><mi>W</mi><mo stretchy="false">(</mo><mi>m</mi><mo stretchy="false">)</mo><mo>=</mo><mi>A</mi><mspace width="0.167em"></mspace><mi>S</mi><mo stretchy="false">(</mo><mi>m</mi><mo stretchy="false">)</mo><mspace width="0.167em"></mspace><mi>B</mi><mo>,</mo><mspace width="2em"></mspace><msub><mi>W</mi><mi>m</mi></msub><mo>=</mo><mi>W</mi><mo>+</mo><mi>α</mi><mi>Δ</mi><mi>W</mi><mo stretchy="false">(</mo><mi>m</mi><mo stretchy="false">)</mo><mo>.</mo></mrow></math></div></p>
+<p>训练时随机采样 message；使用时换 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>S</mi><mo stretchy="false">(</mo><mi>m</mi><mo stretchy="false">)</mo></mrow></math> 就能改变 payload，不必为每条新消息重训。Prior Preserving Fine-Tuning 用冻结原模型的预测作为参照，约束适配器在学习水印时不要把整个模型拉向有限训练数据的分布。</p>
+<p><strong>为什么比单独改 VAE 更深入。</strong> 替换 VAE 不再直接删除全部写入路径；水印已经被学入去噪模型。这改善了某一类白盒绕过方式，但“合并进权重”不是不可移除证明，仍需测试微调、模型合并、蒸馏和重生成。</p>
+<p><strong>实验应看消融而非只看最后一列。</strong> 读原文时重点对照 latent watermark 预训练、scaling matrix、prior-preserving 目标，以及不同 sampler、VAE 与定制模型；这些实验分别回答载体可学习、消息可变、生成质量和迁移能力。对视频借鉴的是训练结构，不是未经验证的图像权重可直接复用。</p>
+<h3 id="read-ar">4.6 WMAR 与 BitMark：AR 图像不是“直接套 LLM 水印”</h3>
+<p>AR 图像模型从离散 token 或 bit 流生成图像，似乎可以对采样概率施加 key 控制偏置，再统计符合偏置的符号数量。但图片交付后，原 token 序列并不存在于文件里；必须重新 tokenize。关键问题是<strong>reverse cycle-consistency（RCC）</strong>：</p>
+<p><div aria-label="\widehat q=E_{\rm tok}(D_{\rm tok}(q))\quad\text{不一定等于}\quad q." class="math-block"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mover><mi>q</mi><mo>^</mo></mover><mo>=</mo><msub><mi>E</mi><mrow><mi mathvariant="normal">t</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">k</mi></mrow></msub><mo stretchy="false">(</mo><msub><mi>D</mi><mrow><mi mathvariant="normal">t</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">k</mi></mrow></msub><mo stretchy="false">(</mo><mi>q</mi><mo stretchy="false">)</mo><mo stretchy="false">)</mo><mspace width="1em"></mspace><mtext>不一定等于</mtext><mspace width="1em"></mspace><mi>q</mi><mo>.</mo></mrow></math></div></p>
+<p>WMAR 将语言模型水印思路适配到图像 token，同时通过 tokenizer／detokenizer 微调改善 RCC，并加入同步模块抵抗空间变化。检测使用重建符号及统计检验，无需扩散反演；但完整方法不能概括为 training-free，因为重建符号的稳定性来自专门训练。<a href="#paper-wmar">WMAR · NeurIPS 2025</a></p>
+<p><strong>为什么这篇重要。</strong> 它清楚展示：即便写入时完全控制离散符号，输出到 RGB 再回到符号的链路仍会丢信息。提高载体的可恢复性与设计编码同样重要。对视频，VAE 时间压缩及重分组相当于进一步扩大了这种不一致。</p>
+<p>BitMark 面向 bitwise AR 图像模型，直接在 bit 级别调制采样，并研究水印在用生成图片训练新模型后的 radioactivity。读其结果要分开：单张输出的检测鲁棒性、跨模型训练后的统计痕迹、任意多 bit message 恢复，是不同的主张。<a href="#paper-bitmark">BitMark · NeurIPS 2025</a></p>
+<p><strong>后续 SyncSeal</strong> 把几何同步作为可组合模块学习：另一个水印信号帮助估计裁剪、旋转等变换，再交给原 reader。它说明“同步”可以成为独立设计目标；代价是新增训练与写入组件，不能把它视为对任何 training-free 系统都免费的预处理。<a href="#paper-syncseal">SyncSeal</a></p>
+<h3 id="read-post">4.7 后处理方法仍然是强对照</h3>
+<p>HiDDeN 奠定了“encoder → distortion layer → decoder”的端到端学习框架；StegaStamp 将合成畸变训练推进到拍摄、打印与透视等物理过程。它们的重要性在于把传播信道放进训练，不局限于直接加高斯噪声。<a href="#paper-hidden">HiDDeN</a> <a href="#paper-stegastamp">StegaStamp</a></p>
+<p>TrustMark 关注任意分辨率、感知质量和鲁棒性的平衡；WAM 将整图单消息读出改成局部检测与逐像素消息预测，进而聚类分离不同来源区域。<strong>多来源内容并非后处理路线原则上无法处理</strong>；关键在于 reader 是否假设全图／全片只有一条消息。<a href="#paper-trustmark">TrustMark</a> <a href="#paper-wam">WAM</a></p>
+<p>VINE 借助生成先验构建更稳健的写入器，并以 W-Bench 系统测试 regeneration、global/local editing 和 image-to-video 等操作。其“生成式”主要指水印器使用生成先验；接口仍可对已有图像写入。因此，讨论生成内水印的优势时，比较对象应包括这类强后处理方法，而不是只拿简单 RGB 高频扰动作对照。<a href="#paper-vine">VINE / W-Bench</a></p>
+<h3 id="read-alternatives">4.8 三条补充路线：检索、隐藏与反演修复</h3>
+<p><strong>WIND：先定位分组，再匹配噪声。</strong> Hidden in the Noise 将大量候选初始噪声分组，用嵌入的组标识缩小搜索空间，再在组内匹配反演得到的噪声。只把原始噪声作为指纹时，可以不改动采样分布；加入组标识的完整方案还要单独考虑写入扰动。它解决的是“已登记候选很多时，如何高效识别来源”，不等于从任意未知载体直接恢复自由消息。理解它时，应同时计算候选库的存储、检索成本与反演成本。<a href="#paper-wind">WIND · ICLR 2025</a></p>
+<p><strong>ROBIN：先允许强水印，再主动隐藏。</strong> 它在中间 diffusion state 写入较强的水印，用对抗优化联合调整 watermark 与 hiding prompt 的引导，使最终图像尽量不出现可见痕迹；验证时逆转生成过程。这里的关键不是把扰动幅度一味压小，而是让后续生成过程承担隐藏任务。论文包含针对 watermark 的优化过程，因此应明确哪些优化可离线复用、哪些成本发生在生成时，不能将“生成模型参数不变”解释成完全没有优化开销。<a href="#paper-robin">ROBIN · NeurIPS 2024</a></p>
+<p><strong>GaussMarker：写入双域，读取时修复反演噪声。</strong> 它同时利用初始噪声的空间域与频率域信息，并引入学习型 Gaussian Noise Restorer，改善攻击后反演噪声与原始载体的差距。两路证据提供互补信息，但恢复网络改变了训练要求：生成主干无需微调，并不意味着整条链路 training-free。这篇直接提醒我们，编码容量不是唯一瓶颈；当接收端得到的表示偏离写入域时，读出模型本身也需要处理这种失配。<a href="#paper-gaussmarker">GaussMarker · ICML 2025</a></p>
+<h2 id="video">5. 视频生成：时间维度改变了什么</h2>
+<h3 id="51-t">5.1 视频多出来的不是简单的 T 倍载体</h3>
+<p>视频水印至少面对四层时间结构：RGB 帧、VAE 的 latent 帧、生成器的 chunk，以及编码器的 GOP／参考帧关系。四者边界通常不一致。一个 3D causal VAE 可能将多张 RGB 帧压成一张 latent；删除一张 RGB 帧可能改变后续分组，而不只是删掉一个完整码字。</p>
+<p><div aria-label="\widehat z_j=E_{\rm video}(y_{a_j:a_j+d-1}),\qquad
+\text{错误的 }a_j\text{ 会改变整个 latent 观测。}" class="math-block"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mover><mi>z</mi><mo>^</mo></mover><mi>j</mi></msub><mo>=</mo><msub><mi>E</mi><mrow><mi mathvariant="normal">v</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">d</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">o</mi></mrow></msub><mo stretchy="false">(</mo><msub><mi>y</mi><mrow><msub><mi>a</mi><mi>j</mi></msub><mi>:</mi><msub><mi>a</mi><mi>j</mi></msub><mo>+</mo><mi>d</mi><mo>−</mo><mn>1</mn></mrow></msub><mo stretchy="false">)</mo><mo>,</mo><mspace width="2em"></mspace><mtext>错误的 </mtext><msub><mi>a</mi><mi>j</mi></msub><mtext> 会改变整个 latent 观测。</mtext></mrow></math></div></p>
+<p>这里 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>d</mi></mrow></math> 是教学用的时间组长，实际 VAE 还可能有特殊首帧和跨组感受野。对齐失效时，原来“每位独立翻转”的信道模型不再合适：坐标置换、擦除、插入和上下文改变需要分别建模。</p>
+<h3 id="read-videoseal">5.2 Video Seal：高效的输出端视频水印</h3>
+<p><strong>前置工作 DVMark。</strong> DVMark 已将视频写入与读取做成端到端学习系统，在多种时空尺度分配水印，并以可微失真层及压缩代理训练鲁棒性。它说明视频水印的时间建模并非从生成模型开始：生成内方法需要与这些专门为视频信道设计的后处理系统比较。<a href="#paper-dvmark">DVMark</a></p>
+<p><strong>方法定位。</strong> Video Seal 接收现成视频，在像素域写入 message，属于后处理；没有把 message 注入视频生成器的初始噪声或历史 KV。<a href="#paper-videoseal">原文与官方实现</a></p>
+<p>它联合训练水印 embedder 与 extractor，并使用图像／视频训练、传播失真和时间上的水印传播来兼顾效率与鲁棒性。视频不必每帧都运行完整写入网络：在选定帧计算的 watermark signal 可传播至邻近帧；分辨率适配也服务于高分辨率部署。提取从收到的帧估计消息并聚合，不需要原生成模型。</p>
+<p><strong>为什么能工作。</strong> extractor 不是在 RGB 上猜测随机方向，而是与 embedder 共同训练；训练信道覆盖部分压缩和内容变化，时间聚合增加证据。但相邻帧误差相关，不能把一个视频的几百帧当成几百个独立测试样本。</p>
+<p><strong>多镜头真正的问题。</strong> 若不同片段都带同一 message，未知剪辑边界未必妨碍局部读取和聚合；若片段带不同 message 或混入大量无水印内容，全片平均可能抵消信号。此时需要局部窗口、置信度拒绝与多消息聚类。不能仅凭“拼接”就断言所有后处理方法失败，也不能把已知边界的逐段解码当成未知边界验证。</p>
+<p><strong>Pixel Seal 与 COVER 的补充。</strong> Pixel Seal 探索 adversarial-only 训练与感知质量平衡；COVER 利用冻结视频 VAE，在 latent 写入并从重新编码 latent 读出，围绕真实 codec 及其可微代理优化。COVER 的图像／视频重建与水印代价应分开计量，不能因为用了 VAE 就归为初始噪声型生成水印。<a href="#paper-pixelseal">Pixel Seal</a> <a href="#paper-cover">COVER</a></p>
+<h3 id="read-videoshield">5.3 VideoShield：从重复码到视频噪声模板</h3>
+<p>VideoShield 沿 Gaussian Shading 的思路，将 payload 按空间、时间等维度重复，与密钥流 XOR，再控制初始视频噪声的正负号。生成网络无需训练；收到视频后经 VAE 与扩散反演，取符号、去随机化、投票。<a href="#paper-videoshield">ICLR 2025 原文</a></p>
+<p><strong>其成功条件很具体。</strong> 反演符号即便并不完美，只要每个 bit 的有效副本有足够一致的偏向，投票仍可能恢复 message。原论文主实验在 ModelScope 与 SVD 上报告 512-bit 设置的 bit accuracy 分别为 1.000 与 0.999；两者每 bit 重复率不同，不能把相同 payload 数字当成相同信道冗余。</p>
+<p><strong>不要混淆两个流程。</strong> 常规 message 解码依赖已配置的张量布局；论文还利用模板比较做篡改定位。原实现的 frame／channel／spatial repeat shape 与反演噪声必须匹配。删帧后若直接改变 shape，解密、重排或投票会失配；先恢复长度只是工程补齐，不证明恢复了原始对应关系。定位某处受损与在未知长度下盲恢复任意 message，是不同任务。</p>
+<p><strong>密钥与存储。</strong> 原方案的验证涉及与视频对应的随机化材料／模板管理，应实际检查实现保存的是 key、nonce、message 还是展开模板。逐视频登记为 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>N</mi></mrow></math> 条，存储通常随 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>N</mi></mrow></math> 增长；若每条保存全噪声模板还与视频尺寸成正比。密码学上可以设计由主 key 派生的方案，但那是系统重设计，不能直接算作原方法已实现的可扩展性。</p>
+<p><strong>开销。</strong> 需要把初始噪声采样、视频生成、反演和投票分别计时。官方逐元素截断采样实现与数学上等价的向量化半高斯实现可能速度差别很大；training-free 并不说明 Python 实现快。长视频主要成本还可能在反演。本文不把本项目适配后的测速冒充原论文数字。</p>
+<h3 id="read-videomark">5.4 VideoMark：帧内 PRC 与帧间序列匹配</h3>
+<p>VideoMark 的一条 latent 时间单元对应一份 PRC 码字；码字符号乘半高斯幅值后构成初始噪声。不同生成调用可通过随机 filler 等得到不同码字，避免把每个 message 固定成唯一噪声符号模式。<a href="#paper-videomark">论文 v3 与资源</a></p>
+<p><strong>帧内恢复。</strong> 视频反演后，官方实现将噪声值转换成符号软置信度，再进行 PRC 解码。接近零的数值应低置信，不能与远离零的数值同等投票。这里是编码设计与 reader 信道模型的配合，而不是随机码自身让视频可逆。</p>
+<p><strong>帧间同步。</strong> 论文维护一个注册消息序列，每段视频随机取其中一段；TMM 使用解出的帧消息与注册序列做时间匹配。应拆开解释：PRC 可从受损码字恢复未知 payload；TMM 的定位使用注册序列。它不等于“完全不知道原 message 的任意长度视频盲恢复”，更不等于从被完全删去的帧中恢复该帧独有的未知信息。</p>
+<p><strong>论文与公开实现的差别。</strong> 已检查的公开实现快照逐帧寻找最近消息索引再排序；论文 v3 描述的是整段序列编辑距离与显著性检验。复现要明确跑的是哪一个，不能把论文模块名直接贴在不同代码路径上。此前检查所用快照与方法入口在文献资源中附出；本轮没有重跑其性能实验。</p>
+<p><strong>关键实验。</strong> v3 的容量表使用 512 bit/frame；空间攻击设置改用 32 bit/frame。论文还报告从 16 帧增至 32 帧时，T2V bit accuracy 由 1.000 降至 0.925、I2V 由 0.997 降至 0.816。这直接提示反演误差仍会随长序列放大；“使用了 PRC”不足以推出长视频已解决。本轮未确认正式录用，不将公开 under-review 稿写成已发表。</p>
+<h3 id="read-sigmark">5.5 SIGMark：先恢复 VAE 分组，再反演</h3>
+<p><strong>为什么要重新设计。</strong> 现代视频模型的 causal 3D VAE 会在时间上压缩。受到 clipping、drop、swap 后，RGB 帧可能被错误地分到同一编码组，导致反演的输入 latent 已偏离原载体。SIGMark 同时处理密钥规模与这个分组问题。<a href="#paper-sigmark">ICLR 2026 原文</a></p>
+<p><strong>GF-PRC 写入。</strong> 对 latent 帧位置 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>i</mi></mrow></math> 分配全局 PRC key <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>K</mi><mi>i</mi></msub></mrow></math>，编码消息 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>m</mi><mi>i</mi></msub></mrow></math> 并控制该 latent 噪声的符号。所有视频复用同一套位置 key，PRC 编码内部随机化维持同消息多次生成的多样性。因此存储不再必须随生成请求数增长；但 key 集合仍与支持的位置容量及码长有关，不能说无限长视频只用一个常数大小对象。</p>
+<p><strong>SGO 读出。</strong> 先用光流等时间一致性指标找相对连续片段；在片段内滑动候选分组，反演短窗口，针对全局位置 keys 检测；相邻组被识别为连续位置时，用来确定组起点与顺序，再重组成可编码的序列，最后完整反演、PRC 解码。空缺位置可填充，但填充不是凭空找回丢失的未知 payload。</p>
+<p><strong>为什么这个设计有意义。</strong> 它将“反演前的 RGB 分组正确性”显式纳入算法。单纯换一个更强的 ECC，无法纠正把不同时间来源帧混成一份 latent 的系统误差。这里的 blind 主要是无需逐视频 message-key 模板，接收端仍需要模型、全局 key 集、算法配置和同步搜索。</p>
+<p><strong>实验与适配边界。</strong> 论文在 HunyuanVideo、Wan 系列评估，包含时间与空间扰动，并给出开销附录。这是现代视频底座上的证据；causal VAE 不等于 causal diffusion，更不等于长时间实时流式生成。迁移到历史 KV 维护的 chunk-wise 生成器，需要另行验证反演、缓存条件与随机起点片段读取。同步搜索涉及额外反演，报告“低开销”时应查具体片长与搜索次数。</p>
+<h3 id="read-spd">5.6 LVMark 与 SPDMark：训练写入映射，省去扩散反演</h3>
+<p>LVMark 使用 message 条件的 VAE decoder 权重调制，优先选择对视觉质量较不敏感的层；水印 decoder 结合视频时间信息与频域表示，训练中加入失真层和可微 H.264 代理。其核心不是“低重要性层天然安全”，而是借助重要性选择缩小写入空间，再联合学习鲁棒通道。<a href="#paper-lvmark">LVMark · TIFS 2026</a></p>
+<p><strong>SPDMark 的参数字典。</strong> 对各层准备一组可学习低秩 basis shifts，message／key 的不同片段选择不同 basis：</p>
+<p><div aria-label="\Delta W_\ell(m)=\sum_p b_{\ell p}(m)A_{\ell p}B_{\ell p},\qquad W_\ell^m=W_\ell+\Delta W_\ell(m)." class="math-block"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>Δ</mi><msub><mi>W</mi><mi>ℓ</mi></msub><mo stretchy="false">(</mo><mi>m</mi><mo stretchy="false">)</mo><mo>=</mo><munder><mo>∑</mo><mi>p</mi></munder><msub><mi>b</mi><mrow><mi>ℓ</mi><mi>p</mi></mrow></msub><mo stretchy="false">(</mo><mi>m</mi><mo stretchy="false">)</mo><msub><mi>A</mi><mrow><mi>ℓ</mi><mi>p</mi></mrow></msub><msub><mi>B</mi><mrow><mi>ℓ</mi><mi>p</mi></mrow></msub><mo>,</mo><mspace width="2em"></mspace><msubsup><mi>W</mi><mi>ℓ</mi><mi>m</mi></msubsup><mo>=</mo><msub><mi>W</mi><mi>ℓ</mi></msub><mo>+</mo><mi>Δ</mi><msub><mi>W</mi><mi>ℓ</mi></msub><mo stretchy="false">(</mo><mi>m</mi><mo stretchy="false">)</mo><mo>.</mo></mrow></math></div></p>
+<p>实际实现保持 encoder 和 denoiser 不动，将位移放在生成模型的 latent decoder。训练联合优化消息恢复、感知保真和时间一致性；固定字典可支持不同消息选择，不需为每个 key 重训。<a href="#paper-spdmark">SPDMark · CVPR 2026</a></p>
+<p><strong>帧级定位。</strong> 从视频 base key 派生不同帧的消息，再逐帧提取，用最大权二分匹配恢复对应关系。这里有一个重要接口条件：定位验证需要 base key 和原始帧数来重建参考序列。RGB reader 读出帧消息，与“无原始长度的完整来源验证”仍是两个层次。</p>
+<p><strong>与噪声型方法的本质交换。</strong> 训练承担了“怎样把 message 映射成能留在像素中的信号”；使用时不用走生成主干反演。代价是训练数据、攻击代理与目标底座的依赖。要比较 inference 开销，应把参数选择／调制、VAE、RGB reader 都算进去；不能把一次离线训练成本与一次反演时间直接比较。</p>
+<p><strong>SKeDA 补充另一种时间思路。</strong> 它把帧级随机化从严格序列对应转向共享基础序列的置换，并结合差分 attention 改善时间失真下提取。集合聚合有利于避免部分顺序敏感性，但不是对任意删帧、跨视频拼接和无限时长的普遍保证。现阶段按预印本阅读。<a href="#paper-skeda">SKeDA</a></p>
+<h2 id="recent">6. 近期变化：读出、信道和语义绑定</h2>
+<h3 id="read-osi">6.1 OSI：恢复 message 所需的符号，不必精确恢复噪声</h3>
+<p>OSI 针对 Gaussian Shading 类噪声水印，将慢速数值反演改写为一次符号分类：由收到图像的表示预测原噪声的 sign mask，再交回原有去随机化／投票流程。网络从 diffusion backbone 初始化，在合成的 noise–image 配对上微调。<a href="#paper-osi">2026-02 原文</a></p>
+<p><strong>关键区别。</strong> 优化 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mo fence="false" stretchy="false">‖</mo><msub><mover><mi>z</mi><mo>^</mo></mover><mi>T</mi></msub><mo>−</mo><msub><mi>z</mi><mi>T</mi></msub><msup><mo fence="false" stretchy="false">‖</mo><mn>2</mn></msup></mrow></math> 与优化每个坐标的符号是否正确不是同一个目标。前者可能花费大量计算恢复对 bit 判决没有帮助的幅值；后者直接优化 watermark 使用的统计量。思想上可以写成：</p>
+<p><div aria-label="\mathcal L_{\rm sign}=\sum_i\mathrm{BCE}(f_\psi(E(x))_i,\mathbf1[z_{T,i}&gt;0])." class="math-block"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi mathvariant="script">L</mi><mrow><mi mathvariant="normal">s</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">g</mi><mi mathvariant="normal">n</mi></mrow></msub><mo>=</mo><munder><mo>∑</mo><mi>i</mi></munder><mrow><mi mathvariant="normal">B</mi><mi mathvariant="normal">C</mi><mi mathvariant="normal">E</mi></mrow><mo stretchy="false">(</mo><msub><mi>f</mi><mi>ψ</mi></msub><mo stretchy="false">(</mo><mi>E</mi><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo><msub><mo stretchy="false">)</mo><mi>i</mi></msub><mo>,</mo><mn mathvariant="bold">1</mn><mo stretchy="false">[</mo><msub><mi>z</mi><mrow><mi>T</mi><mo>,</mo><mi>i</mi></mrow></msub><mo>&gt;</mo><mn>0</mn><mo stretchy="false">]</mo><mo stretchy="false">)</mo><mo>.</mo></mrow></math></div></p>
+<p>这是目标的教学概括，具体网络条件与训练按原文。它不是 training-free extractor，也不是一个任意视频底座可直接使用的轻量 MLP。</p>
+<p><strong>论文证据。</strong> SD2.1 表 1 在 A100 上列出原反演 1.52 秒、OSI 0.06 秒，并分别给出不同重复配置下的 bit accuracy 与检测率。该时间是对应论文配置下的提取比较，不是全流程生成速度；训练成本还需摊销。最值得借鉴的结论是：先定义水印需要读出的信息，再决定是否值得追求完整噪声逆映射。</p>
+<h3 id="read-claw">6.2 CLaW：冻结主干，用预训练 codec 控制后段注入</h3>
+<p>CLaW 在 2026-10-29 的 arXiv 稿注明 NeurIPS 2026 接收。它先训练 message-to-latent residual encoder 与 RGB message decoder；随后冻结 codec 与 diffusion backbone，在采样后段注入残差，用预览图像的解码置信度调节强度。<a href="#paper-claw">原文</a></p>
+<p><div aria-label="z^{i+1}=S_\theta(z^i+\alpha w_i g_i\delta(m),t_i,c)." class="math-block"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msup><mi>z</mi><mrow><mi>i</mi><mo>+</mo><mn>1</mn></mrow></msup><mo>=</mo><msub><mi>S</mi><mi>θ</mi></msub><mo stretchy="false">(</mo><msup><mi>z</mi><mi>i</mi></msup><mo>+</mo><mi>α</mi><msub><mi>w</mi><mi>i</mi></msub><msub><mi>g</mi><mi>i</mi></msub><mi>δ</mi><mo stretchy="false">(</mo><mi>m</mi><mo stretchy="false">)</mo><mo>,</mo><msub><mi>t</mi><mi>i</mi></msub><mo>,</mo><mi>c</mi><mo stretchy="false">)</mo><mo>.</mo></mrow></math></div></p>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>w</mi><mi>i</mi></msub></mrow></math> 控制注入时间窗，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>g</mi><mi>i</mi></msub></mrow></math> 根据 reader 对目标消息的置信度进行反馈。生成端知道待写入 message 是正常条件；验证端则直接从收到图像读取，不应获得正确 message 作为解码输入。</p>
+<p><strong>它改变了什么。</strong> 相比初始噪声编码，信号在更接近成片的阶段写入，减少后续去噪对信号的消解；相比逐图反向优化，使用冻结 codec 和前向反馈。但反馈预览需要 VAE decode 与 reader 调用，不能因为主干冻结就忽略成本。原文还存在 terminal anchor 配置，分析收益时应区分后段轨迹注入与最后 latent 加残差的贡献。</p>
+<p><strong>证据与边界。</strong> 原文在 SD3.5-medium、FLUX.1-dev 上测试准确率、视觉质量、攻击和用户归属。它是“学习通道、冻结主干、在线控制”的混合路线，不支持“纯 training-free 的任意内部状态都能写入”这一推论。对流式视频，预览开销、提交边界和对未来 chunk 的作用都需独立设计。</p>
+<h3 id="63">6.3 新工作分别补了哪一块</h3>
+<div aria-label="比较表，可横向滚动" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>工作</th>
+<th>状态与时间</th>
+<th>值得关注的机制</th>
+<th>阅读时的关键问题</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#paper-gs_plus">Gaussian Shading++</a></td>
+<td>2025 预印本，本轮未确认录用</td>
+<td>双通道传递随机化 seed，改善固定 key 部署</td>
+<td>seed 自身的解码失败如何影响 payload？</td>
+</tr>
+<tr>
+<td><a href="#paper-sem_bind">SemBind</a></td>
+<td>2026-01 预印本</td>
+<td>语义 mask 将水印与内容相关联，针对黑盒移植／伪造</td>
+<td>语义模型是否也能被攻击；编辑后合法验证如何定义？</td>
+</tr>
+<tr>
+<td><a href="#paper-osi">OSI</a></td>
+<td>2026-02 预印本</td>
+<td>学习符号级单步提取</td>
+<td>训练／基座迁移代价；不要标成全流程 training-free</td>
+</tr>
+<tr>
+<td><a href="#paper-mave">mAVE</a></td>
+<td>2026-03 预印本</td>
+<td>面向 joint audio–visual generation 的水印</td>
+<td>分离音轨、替换音轨、错位后验证对象是什么？</td>
+</tr>
+<tr>
+<td><a href="#paper-angel">AngelFingerprint</a></td>
+<td>2026-09 预印本</td>
+<td>把编辑 prompt 的语义 embedding 作为可恢复信息</td>
+<td>检索准确率不同于任意 bit 精确恢复；白盒隐蔽需具体攻击支持</td>
+</tr>
+<tr>
+<td><a href="#paper-cover">COVER</a></td>
+<td>2026-09 预印本</td>
+<td>视频 VAE latent 通道与真实 codec 鲁棒性</td>
+<td>VAE 重建损失、水印损失与 codec 攻击需拆开</td>
+</tr>
+<tr>
+<td><a href="#paper-wave_mark">WaveMark</a></td>
+<td>2026-10 预印本</td>
+<td>在初始噪声的小波多尺度／方向载体中分配 keyed replicas 与判决 margin</td>
+<td>增加 margin 对分布和多样性的影响；依然需要反演</td>
+</tr>
+<tr>
+<td><a href="#paper-claw">CLaW</a></td>
+<td>2026-10；作者标注 NeurIPS 2026 接收</td>
+<td>预训练 codec、后段注入、前向反馈</td>
+<td>codec 训练及在线 preview 的实际开销</td>
+</tr>
+<tr>
+<td><a href="#paper-samp">SAMP</a></td>
+<td>近期预印本</td>
+<td>全局 margin 调节与脆弱维度优先分配</td>
+<td>同一失真预算下，是否优于均匀加大强度？</td>
+</tr>
+</tbody>
+</table></div>
+<p>这些工作显示，前沿已经不只是在“噪声里换一种图案”：越来越多研究直接处理读取成本、坐标同步、内容绑定和传播信道。预印本的结果仍按其本身实验范围理解；本综述不是对其中方法的新复现。</p>
+<h2 id="comparison">7. 生成内与后处理：优势应如何比较</h2>
+<h3 id="71">7.1 优势来自具体结构，不来自名称</h3>
+<div aria-label="比较表，可横向滚动" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>维度</th>
+<th>生成内水印可能占优之处</th>
+<th>后处理可能占优之处</th>
+<th>需要实际验证</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>生成端延迟</td>
+<td>噪声构造可能只增加采样；训练好的权重可合入模型</td>
+<td>轻量 embedder、关键帧传播可独立批处理</td>
+<td>完整 pipeline 的新增延迟，含 CPU 与数据拷贝</td>
+</tr>
+<tr>
+<td>提取延迟</td>
+<td>训练型生成内方法可从 RGB 一次读出</td>
+<td>通常无需原生成器和扩散反演</td>
+<td>统一硬件、分辨率、片长的秒数与显存</td>
+</tr>
+<tr>
+<td>保真与多样性</td>
+<td>某些噪声编码有分布论证；参数方法联合训练</td>
+<td>对给定内容可直接控制感知残差</td>
+<td>样本保真与总体生成分布分开评测</td>
+</tr>
+<tr>
+<td>与生成系统绑定</td>
+<td>可降低服务端漏加水印的可能；部分写入深入主干</td>
+<td>不绑定特定底座，统一处理不同来源</td>
+<td>开放权重下的模块替换、微调与移除</td>
+</tr>
+<tr>
+<td>未知片段提取</td>
+<td>可设计帧／组级身份和同步结构</td>
+<td>逐帧／局部 reader 天然支持局部输入</td>
+<td>最短可读片长、未知起点、不同消息混剪</td>
+</tr>
+<tr>
+<td>强生成编辑</td>
+<td>信号可能进入较稳定的生成表示</td>
+<td>生成先验型后处理也可专门训练抗编辑</td>
+<td>编辑成功率与水印恢复率同时报告</td>
+</tr>
+<tr>
+<td>规模化密钥管理</td>
+<td>PRC／可变参数映射可复用系统对象</td>
+<td>通用 reader 可解不同 payload</td>
+<td>每用户／每视频对象大小和搜索成本</td>
+</tr>
+</tbody>
+</table></div>
+<p>因此，<strong>生成内不天然更鲁棒，后处理不天然更慢</strong>。初始噪声方法常把主要计算从写入端转到反演端；训练型方法把部分成本转到离线。公平比较至少要明确生成器控制权、攻击者权限、payload、质量预算和接收端信息。</p>
+<h3 id="72">7.2 对流式与多镜头，目前能得出什么</h3>
+<div aria-label="比较表，可横向滚动" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>研究对象</th>
+<th>现有直接相关证据</th>
+<th>仍需单独检验</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>时间删插与排序</td>
+<td>VideoMark 的注册序列匹配、SIGMark 的分组恢复、SPDMark 的帧级匹配</td>
+<td>原始边界未知；无水印插入；多来源消息；最坏连续擦除</td>
+</tr>
+<tr>
+<td>长视频</td>
+<td>部分论文改变帧数或采用片段处理</td>
+<td>分钟级持续生成、固定显存、滚动缓存、随时间的误差累积</td>
+</tr>
+<tr>
+<td>流式服务</td>
+<td>后处理可逐块接入；噪声／decoder 写入可按生成接口适配</td>
+<td>首块延迟、每块增量成本、只读短窗口、不访问未来</td>
+</tr>
+<tr>
+<td>历史 KV 写入</td>
+<td>本轮核心文献未提供同等成熟的通用方案</td>
+<td>条件分布、可观测统计量、cache 滚动失效、未知起点同步</td>
+</tr>
+<tr>
+<td>音视频联合</td>
+<td>mAVE 等开始直接研究 joint AV generation</td>
+<td>模态拆分／替换后的归属；AV 不同步与跨模态互证</td>
+</tr>
+</tbody>
+</table></div>
+<p>这里应表述为<strong>尚缺少经过充分验证的特定协议</strong>，而不是“没有任何相关工作所以是蓝海”。frame-wise 嵌入、causal VAE、chunk-wise 文件处理，分别不等于 streaming-native 生成、缓存水印或在线 blind 提取。</p>
+<p>对历史 KV 的研究启示是一个可检验的问题：是否能找到从已提交历史状态到未来输出、再到接收端可恢复统计量的稳定通道？复制 Gaussian Shading 的高斯符号编码并不能保证这一点，因为 KV 是内容、层和上下文条件化的状态，而不是已知 iid 高斯先验。这是从各路线比较得到的研究推断，不是已有论文的实验结论。</p>
+<h2 id="evaluation">8. 实验怎么看：别让一个平均数掩盖问题</h2>
+<h3 id="81">8.1 一张表至少同时报告这些量</h3>
+<p><div aria-label="\mathrm{BER}=\frac{1}{NB}\sum_{n=1}^{N}\sum_{j=1}^{B}\mathbf1[\widehat m_{nj}\ne m_{nj}],\qquad
+\mathrm{EMR}=\frac{1}{N}\sum_{n=1}^{N}\mathbf1[\widehat m_n=m_n]." class="math-block"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mrow><mi mathvariant="normal">B</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">R</mi></mrow><mo>=</mo><mfrac><mrow><mn>1</mn></mrow><mrow><mi>N</mi><mi>B</mi></mrow></mfrac><munderover><mo>∑</mo><mrow><mi>n</mi><mo>=</mo><mn>1</mn></mrow><mrow><mi>N</mi></mrow></munderover><munderover><mo>∑</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow><mrow><mi>B</mi></mrow></munderover><mn mathvariant="bold">1</mn><mo stretchy="false">[</mo><msub><mover><mi>m</mi><mo>^</mo></mover><mrow><mi>n</mi><mi>j</mi></mrow></msub><mo>≠</mo><msub><mi>m</mi><mrow><mi>n</mi><mi>j</mi></mrow></msub><mo stretchy="false">]</mo><mo>,</mo><mspace width="2em"></mspace><mrow><mi mathvariant="normal">E</mi><mi mathvariant="normal">M</mi><mi mathvariant="normal">R</mi></mrow><mo>=</mo><mfrac><mrow><mn>1</mn></mrow><mrow><mi>N</mi></mrow></mfrac><munderover><mo>∑</mo><mrow><mi>n</mi><mo>=</mo><mn>1</mn></mrow><mrow><mi>N</mi></mrow></munderover><mn mathvariant="bold">1</mn><mo stretchy="false">[</mo><msub><mover><mi>m</mi><mo>^</mo></mover><mi>n</mi></msub><mo>=</mo><msub><mi>m</mi><mi>n</mi></msub><mo stretchy="false">]</mo><mo>.</mo></mrow></math></div></p>
+<p>即使每 bit 正确率为 99%，在独立错误的教学假设下，256-bit 全对率也只有 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msup><mn>0.99</mn><mrow><mn>256</mn></mrow></msup><mo>≈</mo><mn>7.6</mn><mi>%</mi></mrow></math>。真实错误可能相关，这个算式只说明平均 bit accuracy 不能替代完整恢复率。无水印样本还应允许 reader 拒绝，而不是强行输出一个 ID 后算“最近用户”。</p>
+<div aria-label="比较表，可横向滚动" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>评测对象</th>
+<th>应该保存什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>恢复</td>
+<td>payload、原始符号错误、纠错后 BER、完整恢复、失败／拒绝；损坏条件分开</td>
+</tr>
+<tr>
+<td>检测／归属</td>
+<td>TPR@固定 FPR、负样本数、注册库大小、未知用户拒绝、错误归属</td>
+</tr>
+<tr>
+<td>质量</td>
+<td>噪声路线的生成质量／多样性；残差路线的 PSNR／LPIPS；视频运动与闪烁</td>
+</tr>
+<tr>
+<td>时间</td>
+<td>写入额外时间／端到端生成时间；提取总时间与最短窗口；同步搜索次数</td>
+</tr>
+<tr>
+<td>内存／存储</td>
+<td>峰值 GPU 显存、随片长变化；全局 key、每用户记录、每视频模板各多大</td>
+</tr>
+<tr>
+<td>实验单位</td>
+<td>独立 prompt、seed、视频数；重叠窗口作为同一视频内观测，不冒充独立样本</td>
+</tr>
+</tbody>
+</table></div>
+<p>对 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>U</mi></mrow></math> 个候选用户、<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>W</mi></mrow></math> 个窗口、<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>P</mi></mrow></math> 个相位都挑最优分数，会扩大误报机会。粗略 union bound 为 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>P</mi><mrow><mi mathvariant="normal">a</mi><mi mathvariant="normal">n</mi><mi mathvariant="normal">y</mi></mrow></msub><mo>≤</mo><mi>U</mi><mi>W</mi><mi>P</mi><mi>α</mi></mrow></math>，其中 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>α</mi></mrow></math> 是每个检验的有效误报上界；相关性不影响这个上界的成立，但会影响实际松紧。最好在<strong>完整搜索流程</strong>上校准阈值，而不是只报告单窗口理论 FPR。</p>
+<h3 id="82">8.2 攻击分层，尤其要测试编辑</h3>
+<ul>
+<li><strong>传输与值域失真：</strong> JPEG／H.264／H.265／AV1、码率梯度、色彩转换、缩放、模糊、降噪。视频需要真实 codec，不只用训练代理。</li>
+<li><strong>几何与时间同步：</strong> 未知裁剪、旋转、非均匀缩放；删帧、插帧、变速、重采样、时间裁剪、顺序变化。区分已知映射诊断和真正 blind 同步。</li>
+<li><strong>生成式编辑：</strong> regeneration、局部 inpainting、指令编辑、风格转换、视频编辑。必须确认编辑确实成功，再谈水印在有效编辑下是否保留。</li>
+<li><strong>多来源混合：</strong> 不同 message 的视频拼接、无水印间隔、局部贴入、画中画；分别报告定位与消息分离，避免只做全片平均。</li>
+<li><strong>针对性攻击：</strong> 知道算法但不知道 key；拿到一个合法水印样本；有 detector 查询；有权重；多用户串谋。不要把这些攻击访问权限混成一列。</li>
+</ul>
+<p>WAVES 说明需要系统压力测试与质量约束；W-Bench 把高级编辑纳入评测；黑盒伪造研究进一步说明“难移除”不等于“难移植”。2026 年 latent frequency masking 工作也提醒：载体频段和检测依赖可以成为针对性攻击入口。<a href="#paper-waves">WAVES</a> <a href="#paper-vine">VINE / W-Bench</a> <a href="#paper-blackbox">Black-box forgery</a> <a href="#paper-lfm_attack">LFM</a></p>
+<h3 id="83-message">8.3 责任追溯比 message 恢复多一层要求</h3>
+<p>从一个视频正确读出 Alice 的 bit 串，并不自动说明这个视频由 Alice 生成。如果攻击者能把合法水印移植到另一份内容，就可能制造错误归属。CVPR 2025 的黑盒伪造工作使用一个水印参考图与代理模型，研究 imprinting 和 reprompting；SemBind 则尝试将水印与内容语义绑定。应同时测试 removal 与 forgery，并明确哪些编辑后仍应保留身份、哪些内容替换应被拒绝。<a href="#paper-blackbox">伪造攻击</a> <a href="#paper-sem_bind">SemBind</a></p>
+<h3 id="robustness">8.4 鲁棒性速查：哪些条件下有效，哪些条件下失效</h3>
+<p>以下均为<strong>原论文报告的结果</strong>，不是本项目的复现实验。速查表选取主要方法，点击方法名可查看协议、攻击、画质、开销和原文表号；<a href="#resources">文献卡片</a>覆盖全部40篇，包括近期方法、benchmark与攻击论文。数字保留各文的评测口径，不构成统一排行榜。</p>
+<p><strong>先认指标：</strong> BA 是 bit accuracy；完整消息恢复要求所有 payload bit 同时正确；TPR 必须连同 FPR 读；AUC 衡量整个阈值范围；多 key identification 和已登记序列匹配又是其他任务。未报告完整恢复率的论文，不能用 BA 代替，也不能假设 bit 独立后直接推算。低至10⁻⁶或10⁻¹³的 FPR 若来自理论阈值，应与有限负样本上的实测误报分开。</p>
+<h4 id="_2">图像：检测、消息恢复与编辑鲁棒性</h4>
+<div aria-label="比较表，可横向滚动" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>方法与协议</th>
+<th>原论文代表结果</th>
+<th>需要同时看到的薄弱项</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#paper-stable_signature">Stable Signature</a> · 48-bit</td>
+<td>BA：clean 99%；JPEG Q50 88%；crop0.1 95%；组合92%</td>
+<td>固定签名与自由消息不同；白盒定向移除另有风险</td>
+</tr>
+<tr>
+<td><a href="#paper-tree_ring">Tree-Ring</a> · 零bit检测</td>
+<td>SD攻击平均AUC .975，TPR@1%FPR .694</td>
+<td>高AUC不等于低误报阈值下高检测率；不提供任意payload解码</td>
+</tr>
+<tr>
+<td><a href="#paper-ringid">RingID</a> · 2,048候选key</td>
+<td>识别率clean100%、旋转86%、JPEG100%</td>
+<td>crop&amp;scale仅8%；32个key时同项53%，库规模不能省略</td>
+</tr>
+<tr>
+<td><a href="#paper-gaussian_shading">Gaussian Shading</a> · 256-bit</td>
+<td>SD2.1攻击平均BA97.24%、TPR@10⁻⁶FPR 99.6%</td>
+<td>256-bit完整恢复未由这两个数证明；伪造安全另测</td>
+</tr>
+<tr>
+<td><a href="#paper-prc">PRC</a> · 主实验512-bit</td>
+<td>clean TPR=1；JPEG Q20后TPR=.94，FPR=1%</td>
+<td>检测不等于512-bit全部恢复；2,500-bit容量来自另一设置</td>
+</tr>
+<tr>
+<td><a href="#paper-aqualora">AquaLoRA</a> · 48-bit</td>
+<td>SD攻击平均BA91.86%；JPEG94.92%、denoising-v2 86.83%</td>
+<td>clean BA95.79%；不能将检测高召回理解为消息全对</td>
+</tr>
+<tr>
+<td><a href="#paper-wam">WAM</a> · 32-bit，局部消息</td>
+<td>几何攻击TPR99.3%、BA91.8%；拼贴BA95.3%</td>
+<td>DiffPure在攻击图PSNR24.9 dB时使BA降至49.1%</td>
+</tr>
+<tr>
+<td><a href="#paper-vine">VINE-R</a> · 100-bit</td>
+<td>TPR@.1%FPR：InstructPix2Pix97.46%、Global Ultra86.86%</td>
+<td>SVD image-to-video仅36.33%；图像编辑鲁棒性不能直接外推到视频</td>
+</tr>
+<tr>
+<td><a href="#paper-robin">ROBIN</a> · AUC</td>
+<td>单项攻击平均.983</td>
+<td>叠加3／4／6类攻击后.759／.579／.556</td>
+</tr>
+<tr>
+<td><a href="#paper-osi">OSI</a> · GS的学习型reader</td>
+<td>空间重复因子4：攻击BA94.91%、TPR99.86%</td>
+<td>重复因子1：BA73.64%而TPR99.91%；检测与消息恢复会分离</td>
+</tr>
+</tbody>
+</table></div>
+<p>这组结果提示两件事：<strong>同步和内容重绘是不同的失败来源</strong>。RingID 的候选数依赖、WAM 的再生成退化、VINE 的图像转视频退化，需要不同的解决办法；统一称作“抗攻击”会掩盖方法究竟解决了什么。<a href="#paper-wind">WIND</a>、<a href="#paper-syncseal">SyncSeal</a>、<a href="#paper-wmar">WMAR</a>、<a href="#paper-bitmark">BitMark</a>、<a href="#paper-gaussmarker">GaussMarker</a>及其余图像方法的具体结果见各自卡片。</p>
+<h4 id="_3">视频：码率、时间编辑与接收端信息</h4>
+<div aria-label="比较表，可横向滚动" class="table-wrap" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>方法与协议</th>
+<th>原论文代表结果</th>
+<th>需要同时看到的薄弱项</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#paper-dvmark">DVMark</a> · 96-bit</td>
+<td>16标记帧插入720背景帧：带定位BA90.02%，不带定位52.14%</td>
+<td>定位是完整系统的一部分；90% BA不是96-bit整条恢复</td>
+</tr>
+<tr>
+<td><a href="#paper-videoseal">Video Seal</a> · 原论文96-bit</td>
+<td>SA-V BA：clean .99、几何.85、压缩.85、组合.73</td>
+<td>不能混用后续256-bit checkpoint；这里的组合是类别均值</td>
+</tr>
+<tr>
+<td><a href="#paper-pixelseal">Pixel Seal</a> · 256-bit</td>
+<td>SA-V：clean1、几何.98、压缩.86、组合.68</td>
+<td>附录H264 CRF23／40／50的BA为1／.77／.52；强度影响很大</td>
+</tr>
+<tr>
+<td><a href="#paper-videoshield">VideoShield</a> · 512-bit</td>
+<td>ModelScope／SVD攻击平均BA .984／.959</td>
+<td>SVD Gaussian noise .768；Random Drop不等于未知变帧数盲恢复</td>
+</tr>
+<tr>
+<td><a href="#paper-videomark">VideoMark</a> · 空间攻击32-bit/帧</td>
+<td>I2V空间平均BA .911；drop时间匹配准确率.996</td>
+<td>匹配需登记序列；长度16→32帧，I2V BA .997→.816</td>
+</tr>
+<tr>
+<td><a href="#paper-lvmark">LVMark</a> · 主表32-bit</td>
+<td>OpenSora H264 CRF24 BA99.84%、combined99.83%</td>
+<td>近100%限主表协议；更强CRF30消融约97–98%，配置不能混合</td>
+</tr>
+<tr>
+<td><a href="#paper-spdmark">SPDMark</a> · SVD-XT 28×25-bit</td>
+<td>攻击平均BA .935；screen recording .837；全帧再生成(step60) .802</td>
+<td>帧匹配仍需登记信息；无需反演不等于无需同步</td>
+</tr>
+<tr>
+<td><a href="#paper-sigmark">SIGMark</a> · 时间512×16-bit</td>
+<td>I2V时间攻击BA：clean .91、drop .81、insert .87、clip .85</td>
+<td>空间攻击用512-bit，不能与时间列当作同一容量；仍有反演损失</td>
+</tr>
+<tr>
+<td><a href="#paper-skeda">SKeDA</a> · 1,000测试视频</td>
+<td>平均BA .9853；drop .9990、crop .9585、H264 CRF30 .9687</td>
+<td>当前摘录未核实主表payload，暂不据此做等容量比较</td>
+</tr>
+<tr>
+<td><a href="#paper-cover">COVER</a> · 8-bit、16帧</td>
+<td>12 codec设置平均BA93.72%；H265 CRF50为73.72%</td>
+<td>verifier接受率71.13%是另一指标，不能与统一FPR的TPR混用</td>
+</tr>
+<tr>
+<td><a href="#paper-mave">mAVE</a> · 512-bit与索引</td>
+<td>LTX-2 clean视频／音频BA .936／.915；音频MP3 .85、noise .77</td>
+<td>AV swap认证99.9%不是消息恢复99.9%；帧率变化仍是限制</td>
+</tr>
+</tbody>
+</table></div>
+<p>Video Seal 与 Pixel Seal 的行来自不同论文、模型版本和攻击集合，即使都写 SA-V，也不据此直接宣称谁更强。VideoShield 的失真恢复、VideoMark 的序列匹配和 SIGMark 的盲分组分别回答不同问题；对未知起点、未知长度的视频，需要另核实 reader 所用的侧信息。</p>
+<h4 id="_4">安全性：水印留得住，也可能被移植</h4>
+<p><a href="#paper-blackbox">黑盒伪造研究</a>在SDXL、20步攻击设置下报告GS伪造检测／归属成功率均为.99；这是攻击成功，应越低越好。<a href="#paper-sem_bind">SemBind</a>在其SDP、SD2.1代理、150步协议下将GS伪造接受率从1降至.07，但GS++仍为.49。二者协议不同，不将数值拼成一次受控对比。<a href="#paper-ldpc_security">LDPC-PRC密码分析</a>的成功率则依赖码结构、参数与攻击访问条件，不能写成“所有密码学水印均失效”。</p>
+<p><strong>证据覆盖方式：</strong> 每张卡片包含评测协议、攻击设置、代表结果、薄弱项、画质、开销、原文定位。测试规模、攻击强度或计时未在本轮核实时明确留空说明；这与“原论文没有报告”不同。没有统一硬件／payload／画质预算的跨论文数字，仅用于理解失效机制。<a href="generative_watermark_robustness.json">下载结构化结果</a>。</p>
+<h2 id="reading">9. 建议怎样读、怎样选基线</h2>
+<p>如果目的是理解 <strong>training-free 为什么有效</strong>，先精读 Tree-Ring、Gaussian Shading、PRC，再看 VideoShield 与 VideoMark。逐篇画出接收端输入，弄清它是否真的回到了写入域，编码能容忍的是符号错误还是坐标错位。</p>
+<p>如果目的是 <strong>高效的多 bit 恢复</strong>，把 Stable Signature、AquaLoRA、SPDMark、OSI 放在一起看：分别代表固定签名 decoder、主干条件适配、decoder 字典与任务化读出。它们用不同方式将在线困难转移到离线训练，不能只用“是否微调生成器”一项判断成本。</p>
+<p>如果目的是 <strong>流式视频与未知片段</strong>，优先 Video Seal、SIGMark、VideoMark，再补 WMAR／SyncSeal 对往返一致性与同步的处理。读完后首先写出最短输入长度、未知起点、消息是否重复、key 的索引方式和允许访问的历史，而不是先决定在哪一层加扰动。</p>
+<p>一个有解释力的对照组可以是：一项强后处理方法、一项噪声编码方法、一项训练型生成内方法。统一 payload、片长、视觉质量预算与接收端信息；新方法若只在熟悉 prompt 上提升，应保留独立验证场景，避免靠反复改相位评分把开发结果做高。</p>
+<h2 id="resources">10. 文献与官方资源</h2>
+<p>展开任一论文可查看<strong>鲁棒性、画质、开销与原文表号</strong>，以及发表依据、作者单位、项目／代码与 HF 资源。空项统一表示“本轮未找到”，不等于作者明确尚未公开；基础生成模型权重与专属水印模型分别标识。Oral／Spotlight 等展示类型未取得官方证据时不补写。资源以作者论文、官方仓库和会议页面为主，论文数不是对全部文献的穷尽声明。</p>
+<p><div class="catalog-controls"><label for="paper-search">搜索 40 篇文献</label><input id="paper-search" placeholder="方法名、作者、图像／视频、会议…" type="search"/><button id="expand-papers" type="button">展开全部论文</button><span aria-live="polite" id="paper-count">40 / 40</span></div><details class="paper" data-search="hidden HiDDeN: Hiding Data With Deep Networks 图像 · 后处理基础 Zhu, Jiren、Kaplan, Russell、Johnson, Justin、Fei-Fei, Li ECCV 2018；正式论文集" id="paper-hidden"><summary><span class="paper-index">01</span><span><span class="paper-title">HiDDeN: Hiding Data With Deep Networks</span><span class="paper-meta">图像 · 后处理基础 · ECCV 2018；正式论文集 · 鲁棒性与开销</span></span></summary><div class="paper-body"><p><strong>作者：</strong>Zhu, Jiren、Kaplan, Russell、Johnson, Justin、Fei-Fei, Li<br/><strong>单位：</strong>Stanford University</p><p><a href="https://arxiv.org/abs/1807.09937" rel="noreferrer" target="_blank">论文</a> · <a href="https://openaccess.thecvf.com/content_ECCV_2018/html/Jiren_Zhu_HiDDeN_Hiding_Data_ECCV_2018_paper.html" rel="noreferrer" target="_blank">发表状态依据</a></p><section aria-label="原论文鲁棒性证据" class="robustness-evidence"><h4>鲁棒性、画质与开销</h4><dl><dt>评测协议与 payload</dt><dd>30-bit；128×128；COCO 训练 10,000、独立测试 1,000 图；指标为 bit accuracy（BA）。</dd><dt>攻击与强度</dt><dd>Crop、Cropout、Dropout、Gaussian blur、JPEG；分别训练专用与 Combined 模型，另比较未用失真训练的模型。</dd><dt>原论文代表结果</dt><dd>实际 JPEG Q=50：不做噪声训练时 BA≈50%，用可微 JPEG 代理训练后约85%（正文报告）。</dd><dt>薄弱项与适用边界</dt><dd>85% 是 bit 准确率，不是整条消息恢复率；训练攻击覆盖显著影响结果。Fig.9–10 的强度曲线未逐点数字化。</dd><dt>画质</dt><dd>Fig.8 上方质量表按 Y/U/V 报 PSNR；Combined 为33.55/38.92/39.38 dB，不能当作单一 RGB PSNR。</dd><dt>计算与存储开销</dt><dd>联合训练 encoder/decoder；本轮未核实可与现代 GPU 直接比较的端到端秒数。</dd><dt>原文定位</dt><dd>§4.2；Fig.9–10；图像质量表；Appendix B。</dd></dl><p><a href="https://arxiv.org/abs/1807.09937" rel="noreferrer" target="_blank">查阅原论文</a></p></section><dl><dt>项目主页</dt><dd>本轮未找到</dd><dt>官方代码</dt><dd>本轮未找到</dd><dt>HF 水印模型</dt><dd>本轮未找到</dd><dt>数据集／评测资源</dt><dd>本轮未找到</dd><dt>其他官方资源</dt><dd>本轮未找到</dd></dl><p class="checked">核实：2026-11-04 · 未核实展示类型</p></div></details><details class="paper" data-search="stegastamp StegaStamp: Invisible Hyperlinks in Physical Photographs 图像 · 后处理／物理信道 Tancik, Matthew、Mildenhall, Ben、Ng, Ren CVPR 2020；正式论文集" id="paper-stegastamp"><summary><span class="paper-index">02</span><span><span class="paper-title">StegaStamp: Invisible Hyperlinks in Physical Photographs</span><span class="paper-meta">图像 · 后处理／物理信道 · CVPR 2020；正式论文集 · 鲁棒性与开销</span></span></summary><div class="paper-body"><p><strong>作者：</strong>Tancik, Matthew、Mildenhall, Ben、Ng, Ren<br/><strong>单位：</strong>UC Berkeley</p><p><a href="https://arxiv.org/abs/1904.05343" rel="noreferrer" target="_blank">论文</a> · <a href="https://openaccess.thecvf.com/content_CVPR_2020/html/Tancik_StegaStamp_Invisible_Hyperlinks_in_Physical_Photographs_CVPR_2020_paper.html" rel="noreferrer" target="_blank">发表状态依据</a></p><section aria-label="原论文鲁棒性证据" class="robustness-evidence"><h4>鲁棒性、画质与开销</h4><dl><dt>评测协议与 payload</dt><dd>100 编码 bit、纠错后56-bit hyperlink；105张图×6种打印/显示介质×3种相机，共1,890次实际拍摄。</dd><dt>攻击与强度</dt><dd>真实打印/屏幕重拍，透视、光照、阴影、距离变化；训练含空间与像素扰动。</dd><dt>原论文代表结果</dt><dd>真实采集平均 BA=98.7%；18种组合中约2/3的 median BA=100%、第5百分位至少95%。</dd><dt>薄弱项与适用边界</dt><dd>这些是纠错前 bit 统计，不能写成98.7%的56-bit整消息成功率；定位与透视矫正也是完整系统的一部分。</dd><dt>画质</dt><dd>100-bit版本在500张图上的PSNR=28.50 dB、SSIM=.905、LPIPS=.101。</dd><dt>计算与存储开销</dt><dd>论文演示实时读出；本轮未摘录特定硬件下编码与完整定位读出的统一延迟。</dd><dt>原文定位</dt><dd>§5.1；Table 1–2。</dd></dl><p><a href="https://arxiv.org/abs/1904.05343" rel="noreferrer" target="_blank">查阅原论文</a></p></section><dl><dt>项目主页</dt><dd><a href="https://www.matthewtancik.com/stegastamp" rel="noreferrer" target="_blank">www.matthewtancik.com/stegastamp</a></dd><dt>官方代码</dt><dd><a href="https://github.com/tancik/StegaStamp" rel="noreferrer" target="_blank">github.com/tancik/StegaStamp</a></dd><dt>HF 水印模型</dt><dd>本轮未找到</dd><dt>数据集／评测资源</dt><dd>本轮未找到</dd><dt>其他官方资源</dt><dd>本轮未找到</dd></dl><p class="checked">核实：2026-11-04 · 未核实展示类型</p></div></details><details class="paper" data-search="trustmark TrustMark: Robust Watermarking and Watermark Removal for Arbitrary Resolution Images 图像 · 后处理／任意分辨率 Bui, Tu、Agarwal, Shruti、Collomosse, John ICCV 2025；正式论文集" id="paper-trustmark"><summary><span class="paper-index">03</span><span><span class="paper-title">TrustMark: Robust Watermarking and Watermark Removal for Arbitrary Resolution Images</span><span class="paper-meta">图像 · 后处理／任意分辨率 · ICCV 2025；正式论文集 · 鲁棒性与开销</span></span></summary><div class="paper-body"><p><strong>作者：</strong>Bui, Tu、Agarwal, Shruti、Collomosse, John<br/><strong>单位：</strong>University of Surrey；Adobe Research</p><p><a href="https://arxiv.org/abs/2311.18297" rel="noreferrer" target="_blank">论文</a> · <a href="https://openaccess.thecvf.com/content/ICCV2025/html/Bui_TrustMark_Robust_Watermarking_and_Watermark_Removal_for_Arbitrary_Resolution_Images_ICCV_2025_paper.html" rel="noreferrer" target="_blank">发表状态依据</a></p><section aria-label="原论文鲁棒性证据" class="robustness-evidence"><h4>鲁棒性、画质与开销</h4><dl><dt>评测协议与 payload</dt><dd>此处数值来自已保存的 arXiv《Universal Watermarking》版本；100-bit，内部256×256；CLIC、DIV2K、MetFace。</dd><dt>攻击与强度</dt><dd>随机 flip/crop/resize 加随机颜色、模糊、噪声和JPEG；3种几何与15种值域变换的训练集合。</dd><dt>原论文代表结果</dt><dd>TrustMark-B 的 noised BA 在三数据集均约97%；TrustMark-Q 为95%、95%、96%。</dd><dt>薄弱项与适用边界</dt><dd>noised 是论文随机组合协议，不等于每项攻击均97%；本文数值不混称为ICCV最终版新结果。</dd><dt>画质</dt><dd>B版PSNR：CLIC41.53、DIV2K40.20、MetFace43.87 dB；Q版质量更高、鲁棒性略低。</dd><dt>计算与存储开销</dt><dd>一次encoder/decoder，无扩散反演；本轮未核实这一论文版本的统一延迟。</dd><dt>原文定位</dt><dd>所存 arXiv 正文 §3–4、Table 1；正式版题名见资源卡。</dd></dl><p><a href="https://arxiv.org/abs/2311.18297" rel="noreferrer" target="_blank">查阅原论文</a></p></section><dl><dt>项目主页</dt><dd>本轮未找到</dd><dt>官方代码</dt><dd><a href="https://github.com/adobe/trustmark" rel="noreferrer" target="_blank">github.com/adobe/trustmark</a></dd><dt>HF 水印模型</dt><dd>本轮未找到</dd><dt>数据集／评测资源</dt><dd>本轮未找到</dd><dt>其他官方资源</dt><dd>本轮未找到</dd></dl><p class="paper-note">arXiv 旧题名为 Universal Watermarking for Arbitrary Resolution Images；正式 ICCV 2025 题名增加 Robust Watermarking and Watermark Removal。</p><p class="checked">核实：2026-11-04 · 未核实展示类型</p></div></details><details class="paper" data-search="stable signature The Stable Signature: Rooting Watermarks in Latent Diffusion Models 图像 · VAE decoder 微调 Fernandez, Pierre、Couairon, Guillaume、Jégou, Hervé、Douze, Matthijs、Furon, Teddy ICCV 2023；作者 arXiv 与官方项目确认" id="paper-stable_signature"><summary><span class="paper-index">04</span><span><span class="paper-title">The Stable Signature: Rooting Watermarks in Latent Diffusion Models</span><span class="paper-meta">图像 · VAE decoder 微调 · ICCV 2023；作者 arXiv 与官方项目确认 · 鲁棒性与开销</span></span></summary><div class="paper-body"><p><strong>作者：</strong>Fernandez, Pierre、Couairon, Guillaume、Jégou, Hervé、Douze, Matthijs、Furon, Teddy<br/><strong>单位：</strong>Meta AI；Inria Rennes；Sorbonne University</p><p><a href="https://arxiv.org/abs/2303.15435" rel="noreferrer" target="_blank">论文</a> · <a href="https://pierrefdz.github.io/publications/stablesignature/" rel="noreferrer" target="_blank">发表状态依据</a></p><section aria-label="原论文鲁棒性证据" class="robustness-evidence"><h4>鲁棒性、画质与开销</h4><dl><dt>评测协议与 payload</dt><dd>48-bit固定签名；10 keys×1,000 COCO生成图；表中指标BA。归属实验另有1,000真实模型、100,000候选签名。</dd><dt>攻击与强度</dt><dd>JPEG Q50；Crop 0.1；Resize .7；亮度/对比度×2；组合crop50%+brightness1.5+JPEG80；另测再生成与模型级去水印。</dd><dt>原论文代表结果</dt><dd>BA：无攻击99%、Crop0.1为95%、JPEG50为88%、Resize.7为91%、Combined92%。</dd><dt>薄弱项与适用边界</dt><dd>白盒已知extractor的定向攻击可以在较高画质下移除；归属率与BA须分开，不能将固定签名检测视为自由payload解码。</dd><dt>画质</dt><dd>配对PSNR约30 dB、SSIM约.9；论文报告生成FID变化较小。</dd><dt>计算与存储开销</dt><dd>decoder离线微调，生成无需额外后处理网络；提取为神经网络，具体硬件秒数此处未统一核实。</dd><dt>原文定位</dt><dd>§5–7；Table 2；Fig.7。</dd></dl><p><a href="https://arxiv.org/abs/2303.15435" rel="noreferrer" target="_blank">查阅原论文</a></p></section><dl><dt>项目主页</dt><dd><a href="https://pierrefdz.github.io/publications/stablesignature/" rel="noreferrer" target="_blank">pierrefdz.github.io/publications/stablesignature/</a></dd><dt>官方代码</dt><dd><a href="https://github.com/facebookresearch/stable_signature" rel="noreferrer" target="_blank">github.com/facebookresearch/stable_signature</a></dd><dt>HF 水印模型</dt><dd>本轮未找到</dd><dt>数据集／评测资源</dt><dd>本轮未找到</dd><dt>其他官方资源</dt><dd><a href="https://dl.fbaipublicfiles.com/ssl_watermarking/sd2_decoder.pth" rel="noreferrer" target="_blank">dl.fbaipublicfiles.com/ssl_watermarking/sd2_decoder.pth</a> · <a href="https://dl.fbaipublicfiles.com/ssl_watermarking/dec_48b_whit.torchscript.pt" rel="noreferrer" target="_blank">dl.fbaipublicfiles.com/ssl_watermarking/dec_48b_whit.torchscript.pt</a></dd></dl><p class="checked">核实：2026-11-04 · 未核实展示类型</p></div></details><details class="paper" data-search="tree ring Tree-Ring Watermarks: Fingerprints for Diffusion Images that are Invisible and Robust 图像 · 噪声频域／training-free Wen, Yuxin、Kirchenbauer, John、Geiping, Jonas、Goldstein, Tom NeurIPS 2023；正式论文集" id="paper-tree_ring"><summary><span class="paper-index">05</span><span><span class="paper-title">Tree-Ring Watermarks: Fingerprints for Diffusion Images that are Invisible and Robust</span><span class="paper-meta">图像 · 噪声频域／training-free · NeurIPS 2023；正式论文集 · 鲁棒性与开销</span></span></summary><div class="paper-body"><p><strong>作者：</strong>Wen, Yuxin、Kirchenbauer, John、Geiping, Jonas、Goldstein, Tom<br/><strong>单位：</strong>University of Maryland</p><p><a href="https://arxiv.org/abs/2305.20030" rel="noreferrer" target="_blank">论文</a> · <a href="https://papers.neurips.cc/paper_files/paper/2023/hash/b54d1757c190ba20dbc4f9e4a2f54149-Abstract-Conference.html" rel="noreferrer" target="_blank">发表状态依据</a></p><section aria-label="原论文鲁棒性证据" class="robustness-evidence"><h4>鲁棒性、画质与开销</h4><dl><dt>评测协议与 payload</dt><dd>Tree-Ring Rings；零bit检测；Stable Diffusion与ImageNet diffusion；TPR@FPR=1%，另报AUC，5个随机seed重复。</dd><dt>攻击与强度</dt><dd>旋转75°、JPEG Q25、75%随机裁剪缩放（沿用论文命名）、8×8 blur、Gaussian σ=.1、brightness factor6。</dd><dt>原论文代表结果</dt><dd>SD：clean AUC/TPR=1/1；攻击平均AUC=.975、TPR=.694。ImageNet攻击平均TPR=.603。</dd><dt>薄弱项与适用边界</dt><dd>高AUC不代表低FPR下高召回；该实验验证存在性，不证明任意bit恢复或大规模用户识别。</dd><dt>画质</dt><dd>SD FID25.93，对应无水印25.29；CLIP .364 vs .363。</dd><dt>计算与存储开销</dt><dd>需要扩散反演；当前摘录没有与其他论文硬件/步数一致的提取延迟。</dd><dt>原文定位</dt><dd>§4.3；Table 1–2；Appendix Table 3。</dd></dl><p><a href="https://arxiv.org/abs/2305.20030" rel="noreferrer" target="_blank">查阅原论文</a></p></section><dl><dt>项目主页</dt><dd>本轮未找到</dd><dt>官方代码</dt><dd><a href="https://github.com/YuxinWenRick/tree-ring-watermark" rel="noreferrer" target="_blank">github.com/YuxinWenRick/tree-ring-watermark</a></dd><dt>HF 水印模型</dt><dd>本轮未找到</dd><dt>数据集／评测资源</dt><dd>本轮未找到</dd><dt>其他官方资源</dt><dd>本轮未找到</dd></dl><p class="paper-note">正式论文集题名为 Tree-Rings Watermarks: Invisible Fingerprints for Diffusion Images；此处保留 arXiv 题名。</p><p class="checked">核实：2026-11-04 · 未核实展示类型</p></div></details><details class="paper" data-search="ringid RingID: Rethinking Tree-Ring Watermarking for Enhanced Multi-Key Identification 图像 · 噪声频域／多 key 识别 Ci, Hai、Yang, Pei、Song, Yiren、Shou, Mike Zheng 预印本；本轮未确认正式录用" id="paper-ringid"><summary><span class="paper-index">06</span><span><span class="paper-title">RingID: Rethinking Tree-Ring Watermarking for Enhanced Multi-Key Identification</span><span class="paper-meta">图像 · 噪声频域／多 key 识别 · 预印本；本轮未确认正式录用 · 鲁棒性与开销</span></span></summary><div class="paper-body"><p><strong>作者：</strong>Ci, Hai、Yang, Pei、Song, Yiren、Shou, Mike Zheng<br/><strong>单位：</strong>National University of Singapore</p><p><a href="https://arxiv.org/abs/2404.14055" rel="noreferrer" target="_blank">论文</a> · <a href="https://arxiv.org/abs/2404.14055" rel="noreferrer" target="_blank">发表状态依据</a></p><section aria-label="原论文鲁棒性证据" class="robustness-evidence"><h4>鲁棒性、画质与开销</h4><dl><dt>评测协议与 payload</dt><dd>SD-v2，多key识别；32/128/2,048候选；另用1,000有标记+1,000无标记评估AUC。</dd><dt>攻击与强度</dt><dd>旋转、JPEG、crop&amp;scale、blur、noise、brightness；识别与验证分别评估。</dd><dt>原论文代表结果</dt><dd>2,048 keys：clean100%、rotation86%、JPEG100%、crop&amp;scale8%、平均81.9%；32 keys的crop&amp;scale为53%。</dd><dt>薄弱项与适用边界</dt><dd>候选库扩大时裁剪缩放明显失效；该表平均包含clean，不能与仅攻击均值混比。</dd><dt>画质</dt><dd>附录Table11：FID26.13、CLIP .365（该表协议）。</dd><dt>计算与存储开销</dt><dd>反演后匹配候选key；候选规模与几何搜索增加开销，未在本表统一计时。</dd><dt>原文定位</dt><dd>§6；Table 2；Appendix Table 11。</dd></dl><p><a href="https://arxiv.org/abs/2404.14055" rel="noreferrer" target="_blank">查阅原论文</a></p></section><dl><dt>项目主页</dt><dd>本轮未找到</dd><dt>官方代码</dt><dd><a href="https://github.com/showlab/RingID" rel="noreferrer" target="_blank">github.com/showlab/RingID</a></dd><dt>HF 水印模型</dt><dd>本轮未找到</dd><dt>数据集／评测资源</dt><dd>本轮未找到</dd><dt>其他官方资源</dt><dd>本轮未找到</dd></dl><p class="checked">核实：2026-11-04 · 未核实展示类型</p></div></details><details class="paper" data-search="wind Hidden in the Noise: Two-Stage Robust Watermarking for Images 图像 · 两阶段噪声检索 Arabi, Kasra、Feuer, Benjamin、Witter, R. Teal、Hegde, Chinmay、Cohen, Niv ICLR 2025；正式论文集" id="paper-wind"><summary><span class="paper-index">07</span><span><span class="paper-title">Hidden in the Noise: Two-Stage Robust Watermarking for Images</span><span class="paper-meta">图像 · 两阶段噪声检索 · ICLR 2025；正式论文集 · 鲁棒性与开销</span></span></summary><div class="paper-body"><p><strong>作者：</strong>Arabi, Kasra、Feuer, Benjamin、Witter, R. Teal、Hegde, Chinmay、Cohen, Niv<br/><strong>单位：</strong>New York University</p><p><a href="https://arxiv.org/abs/2412.04653" rel="noreferrer" target="_blank">论文</a> · <a href="https://proceedings.iclr.cc/paper_files/paper/2025/hash/999fcab97007ebef0cda9949550b4a9e-Abstract-Conference.html" rel="noreferrer" target="_blank">发表状态依据</a></p><section aria-label="原论文鲁棒性证据" class="robustness-evidence"><h4>鲁棒性、画质与开销</h4><dl><dt>评测协议与 payload</dt><dd>SD-v2；生成/反演各50步；100,000已登记噪声候选；fast/full与128/2,048组分别报告。</dd><dt>攻击与强度</dt><dd>rotation75°、JPEG Q25、crop&amp;scale、blur8×8、noise σ=.1、brightness[0,6]；另再生成与伪造。</dd><dt>原论文代表结果</dt><dd>2,048组：fast crop&amp;scale6%、均值81.4%；full crop&amp;scale93%、均值96.9%。两者clean均100%。</dd><dt>薄弱项与适用边界</dt><dd>full失败回退到全库检索；鲁棒性提升包含更多搜索成本。均值包含clean；属于候选检索正确率。</dd><dt>画质</dt><dd>Table3 FID24.33；不是与同seed clean逐像素相等的结论。</dd><dt>计算与存储开销</dt><dd>检索时间/内存随候选库与回退变化；Appendix G另有runtime，本文不把fast延迟配给full成功率。</dd><dt>原文定位</dt><dd>Table 1–3；§4.1、§5.1；Appendix G/H。</dd></dl><p><a href="https://arxiv.org/abs/2412.04653" rel="noreferrer" target="_blank">查阅原论文</a></p></section><dl><dt>项目主页</dt><dd>本轮未找到</dd><dt>官方代码</dt><dd><a href="https://github.com/Kasraarabi/Hidden-in-the-Noise" rel="noreferrer" target="_blank">github.com/Kasraarabi/Hidden-in-the-Noise</a></dd><dt>HF 水印模型</dt><dd>本轮未找到</dd><dt>数据集／评测资源</dt><dd>本轮未找到</dd><dt>其他官方资源</dt><dd>本轮未找到</dd></dl><p class="checked">核实：2026-11-04 · 未核实展示类型</p></div></details><details class="paper" data-search="robin ROBIN: Robust and Invisible Watermarks for Diffusion Models with Adversarial Optimization 图像 · 中间状态／对抗优化 Huang, Huayang、Wu, Yu、Wang, Qian NeurIPS 2024；正式论文集" id="paper-robin"><summary><span class="paper-index">08</span><span><span class="paper-title">ROBIN: Robust and Invisible Watermarks for Diffusion Models with Adversarial Optimization</span><span class="paper-meta">图像 · 中间状态／对抗优化 · NeurIPS 2024；正式论文集 · 鲁棒性与开销</span></span></summary><div class="paper-body"><p><strong>作者：</strong>Huang, Huayang、Wu, Yu、Wang, Qian<br/><strong>单位：</strong>Wuhan University</p><p><a href="https://arxiv.org/abs/2411.03862" rel="noreferrer" target="_blank">论文</a> · <a href="https://proceedings.neurips.cc/paper_files/paper/2024/hash/073c8584ef86bee26fe9d639ec648e28-Abstract.html" rel="noreferrer" target="_blank">发表状态依据</a></p><section aria-label="原论文鲁棒性证据" class="robustness-evidence"><h4>鲁棒性、画质与开销</h4><dl><dt>评测协议与 payload</dt><dd>SD-v2；1,000 marked+1,000 clean；指标AUC；50张生成图优化水印/隐藏prompt共1,000轮；RTX3090。</dd><dt>攻击与强度</dt><dd>blur、noise、JPEG、brightness、rotation、crop；同时叠加1–6类随机攻击。</dd><dt>原论文代表结果</dt><dd>单项攻击平均AUC=.983；noise .954、rotation .957；叠加3/4/6类时AUC=.759/.579/.556。</dd><dt>薄弱项与适用边界</dt><dd>单项鲁棒不代表组合鲁棒；AUC不是payload恢复率。优化开销不能从在线计时中消失。</dd><dt>画质</dt><dd>SD PSNR24.03 dB、SSIM .768；FID26.86，对照无水印25.53。</dd><dt>计算与存储开销</dt><dd>SD验证.531 s/图；另有离线优化，二者分开。</dd><dt>原文定位</dt><dd>§4.1；Table 1、3、4；Appendix runtime。</dd></dl><p><a href="https://arxiv.org/abs/2411.03862" rel="noreferrer" target="_blank">查阅原论文</a></p></section><dl><dt>项目主页</dt><dd>本轮未找到</dd><dt>官方代码</dt><dd><a href="https://github.com/Hannah1102/ROBIN" rel="noreferrer" target="_blank">github.com/Hannah1102/ROBIN</a></dd><dt>HF 水印模型</dt><dd>本轮未找到</dd><dt>数据集／评测资源</dt><dd>本轮未找到</dd><dt>其他官方资源</dt><dd>本轮未找到</dd></dl><p class="checked">核实：2026-11-04 · 未核实展示类型</p></div></details><details class="paper" data-search="gaussmarker GaussMarker: Robust Dual-Domain Watermark for Diffusion Models 图像 · 双域噪声／学习型恢复 Li, Kecen、Huang, Zhicong、Hou, Xinwen、Hong, Cheng ICML 2025；正式论文集" id="paper-gaussmarker"><summary><span class="paper-index">09</span><span><span class="paper-title">GaussMarker: Robust Dual-Domain Watermark for Diffusion Models</span><span class="paper-meta">图像 · 双域噪声／学习型恢复 · ICML 2025；正式论文集 · 鲁棒性与开销</span></span></summary><div class="paper-body"><p><strong>作者：</strong>Li, Kecen、Huang, Zhicong、Hou, Xinwen、Hong, Cheng<br/><strong>单位：</strong>Institute of Automation, CAS；University of Chinese Academy of Sciences；Ant Group</p><p><a href="https://arxiv.org/abs/2506.11444" rel="noreferrer" target="_blank">论文</a> · <a href="https://proceedings.mlr.press/v267/li25ae.html" rel="noreferrer" target="_blank">发表状态依据</a></p><section aria-label="原论文鲁棒性证据" class="robustness-evidence"><h4>鲁棒性、画质与开销</h4><dl><dt>评测协议与 payload</dt><dd>SD1.4/2.0/2.1；双域检测，TPR@1%FPR与BA同时报告；本轮未核实主表有效payload与独立测试数。</dd><dt>攻击与强度</dt><dd>rotation、JPEG、crop&amp;scale、random drop、blur、salt noise、Gaussian noise、brightness；另高级攻击。</dd><dt>原论文代表结果</dt><dd>SD2.1主表平均TPR=.997、BA=.990；rotation .997/.998，crop&amp;scale 1/1；Gaussian noise .989/.968。</dd><dt>薄弱项与适用边界</dt><dd>这是带学习型GNR与score融合的结果；大强度Gaussian noise仍退化，不能称全部training-free。平均列包括clean。</dd><dt>画质</dt><dd>报告FID/CLIP等；本轮未摘录能与该主表逐项配对的质量数值。</dd><dt>计算与存储开销</dt><dd>扩散反演+GNR+融合器；神经恢复不取消反演成本。</dd><dt>原文定位</dt><dd>Table 1；Appendix D.1–D.4。</dd></dl><p><a href="https://arxiv.org/abs/2506.11444" rel="noreferrer" target="_blank">查阅原论文</a></p></section><dl><dt>项目主页</dt><dd>本轮未找到</dd><dt>官方代码</dt><dd><a href="https://github.com/SunnierLee/GaussMarker" rel="noreferrer" target="_blank">github.com/SunnierLee/GaussMarker</a></dd><dt>HF 水印模型</dt><dd>本轮未找到</dd><dt>数据集／评测资源</dt><dd>本轮未找到</dd><dt>其他官方资源</dt><dd>本轮未找到</dd></dl><p class="checked">核实：2026-11-04 · 未核实展示类型</p></div></details><details class="paper" data-search="gaussian shading Gaussian Shading: Provable Performance-Lossless Image Watermarking for Diffusion Models 图像 · 高斯采样／training-free Yang, Zijin、Zeng, Kai、Chen, Kejiang、Fang, Han、Zhang, Weiming、Yu, Nenghai CVPR 2024；正式论文集" id="paper-gaussian_shading"><summary><span class="paper-index">10</span><span><span class="paper-title">Gaussian Shading: Provable Performance-Lossless Image Watermarking for Diffusion Models</span><span class="paper-meta">图像 · 高斯采样／training-free · CVPR 2024；正式论文集 · 鲁棒性与开销</span></span></summary><div class="paper-body"><p><strong>作者：</strong>Yang, Zijin、Zeng, Kai、Chen, Kejiang、Fang, Han、Zhang, Weiming、Yu, Nenghai<br/><strong>单位：</strong>University of Science and Technology of China；National University of Singapore</p><p><a href="https://arxiv.org/abs/2404.04956" rel="noreferrer" target="_blank">论文</a> · <a href="https://openaccess.thecvf.com/content/CVPR2024/html/Yang_Gaussian_Shading_Provable_Performance-Lossless_Image_Watermarking_for_Diffusion_Models_CVPR_2024_paper.html" rel="noreferrer" target="_blank">发表状态依据</a></p><section aria-label="原论文鲁棒性证据" class="robustness-evidence"><h4>鲁棒性、画质与开销</h4><dl><dt>评测协议与 payload</dt><dd>256-bit；SD1.4/2.0/2.1；每类检测1,000图；TPR@理论阈值FPR=10⁻⁶与BA。</dd><dt>攻击与强度</dt><dd>常规空间/值域失真，另神经压缩与反演攻击；主表Adversarial是该攻击集合均值。</dd><dt>原论文代表结果</dt><dd>SD2.1：clean BA=.9999；攻击平均BA=.9724、TPR=.996。SD1.4对应BA=.9753、TPR=.997。</dd><dt>薄弱项与适用边界</dt><dd>97% BA不能代表256-bit全恢复；几何重对齐、不同cipher/key复用设定和后续伪造攻击必须另外验证。</dd><dt>画质</dt><dd>SD2.1 FID25.20±.22 vs无水印25.23±.18；分布比较不等于配对图像一致。</dd><dt>计算与存储开销</dt><dd>需要反演；原论文使用50步反演设置；不将后续OSI加速当作原方法速度。</dd><dt>原文定位</dt><dd>§4.1–4.5；Table 1、4。</dd></dl><p><a href="https://arxiv.org/abs/2404.04956" rel="noreferrer" target="_blank">查阅原论文</a></p></section><dl><dt>项目主页</dt><dd>本轮未找到</dd><dt>官方代码</dt><dd><a href="https://github.com/bsmhmmlf/Gaussian-Shading" rel="noreferrer" target="_blank">github.com/bsmhmmlf/Gaussian-Shading</a></dd><dt>HF 水印模型</dt><dd>本轮未找到</dd><dt>数据集／评测资源</dt><dd>本轮未找到</dd><dt>其他官方资源</dt><dd>本轮未找到</dd></dl><p class="checked">核实：2026-11-04 · 未核实展示类型</p></div></details><details class="paper" data-search="gs plus Gaussian Shading++: Rethinking the Realistic Deployment Challenge of Performance-Lossless Image Watermark for Diffusion Models 图像 · 固定 key／双通道 Yang, Zijin、Zhang, Xin、Chen, Kejiang、Zeng, Kai、Yao, Qiyi、Fang, Han、Zhang, Weiming、Yu, Nenghai 预印本；本轮未确认正式录用" id="paper-gs_plus"><summary><span class="paper-index">11</span><span><span class="paper-title">Gaussian Shading++: Rethinking the Realistic Deployment Challenge of Performance-Lossless Image Watermark for Diffusion Models</span><span class="paper-meta">图像 · 固定 key／双通道 · 预印本；本轮未确认正式录用 · 鲁棒性与开销</span></span></summary><div class="paper-body"><p><strong>作者：</strong>Yang, Zijin、Zhang, Xin、Chen, Kejiang、Zeng, Kai、Yao, Qiyi、Fang, Han、Zhang, Weiming、Yu, Nenghai<br/><strong>单位：</strong>University of Science and Technology of China；University of Siena；National University of Singapore</p><p><a href="https://arxiv.org/abs/2504.15026" rel="noreferrer" target="_blank">论文</a> · <a href="https://arxiv.org/abs/2504.15026" rel="noreferrer" target="_blank">发表状态依据</a></p><section aria-label="原论文鲁棒性证据" class="robustness-evidence"><h4>鲁棒性、画质与开销</h4><dl><dt>评测协议与 payload</dt><dd>256-bit GS通道；PRC另传seed；第三方场景拆32-bit身份+224-bit签名；检测500图，归属1,000用户×5图。</dd><dt>攻击与强度</dt><dd>7种传统扰动与神经移除；另固定key、CFG变化、公开验证设定。</dd><dt>原论文代表结果</dt><dd>作者在FPR=10⁻¹³理论阈值下，7种情形中5种TPR≥.97，Gaussian noise=.918；百万候选归属下noise为92.26%。</dd><dt>薄弱项与适用边界</dt><dd>500正样本不能经验确认10⁻¹³误报率；签名全正确要求更严格，加入ECDSA后blur/median filtering明显退化。</dd><dt>画质</dt><dd>报告多批FID/CLIP及80,000 latent统计检验；此处不把分布检验当作攻击恢复结果。</dd><dt>计算与存储开销</dt><dd>Exact inversion+PRC解header+软判决；RTX A6000，秒数本轮未核实。</dd><dt>原文定位</dt><dd>§V-A/V-B；Fig.6；Table I。</dd></dl><p><a href="https://arxiv.org/abs/2504.15026" rel="noreferrer" target="_blank">查阅原论文</a></p></section><dl><dt>项目主页</dt><dd>本轮未找到</dd><dt>官方代码</dt><dd>本轮未找到</dd><dt>HF 水印模型</dt><dd>本轮未找到</dd><dt>数据集／评测资源</dt><dd>本轮未找到</dd><dt>其他官方资源</dt><dd>本轮未找到</dd></dl><p class="checked">核实：2026-11-04 · 未核实展示类型</p></div></details><details class="paper" data-search="prc An Undetectable Watermark for Generative Image Models 图像 · PRC／training-free Gunn, Sam、Zhao, Xuandong、Song, Dawn ICLR 2025；正式论文集" id="paper-prc"><summary><span class="paper-index">12</span><span><span class="paper-title">An Undetectable Watermark for Generative Image Models</span><span class="paper-meta">图像 · PRC／training-free · ICLR 2025；正式论文集 · 鲁棒性与开销</span></span></summary><div class="paper-body"><p><strong>作者：</strong>Gunn, Sam、Zhao, Xuandong、Song, Dawn<br/><strong>单位：</strong>UC Berkeley</p><p><a href="https://arxiv.org/abs/2410.07369" rel="noreferrer" target="_blank">论文</a> · <a href="https://proceedings.iclr.cc/paper_files/paper/2025/hash/1331202ea3bb0a53ae897af0bb16e309-Abstract-Conference.html" rel="noreferrer" target="_blank">发表状态依据</a></p><section aria-label="原论文鲁棒性证据" class="robustness-evidence"><h4>鲁棒性、画质与开销</h4><dl><dt>评测协议与 payload</dt><dd>主实验512-bit；COCO/SDP各500图设置；检测TPR@1%FPR；无攻击另展示至2,500-bit。</dd><dt>攻击与强度</dt><dd>JPEG、裁剪、噪声、blur等；神经压缩、扩散再生成、embedding/surrogate攻击。</dd><dt>原论文代表结果</dt><dd>无攻击TPR=1；JPEG Q20后TPR=.94（攻击图PSNR28.39 dB）；作者报告保持FID&lt;70的所测移除攻击未使TPR低于.99。</dd><dt>薄弱项与适用边界</dt><dd>TPR不是512-bit整消息恢复；2,500-bit容量不能与512-bit攻击协议混用。LDPC具体参数的安全性另见2026密码分析。</dd><dt>画质</dt><dd>原文分别报告FID/CLIP/Inception与固定prompt多样性；JPEG攻击质量与写入质量是两回事。</dd><dt>计算与存储开销</dt><dd>反演与PRC解码；编码可轻量，但提取不只一次符号比较。</dd><dt>原文定位</dt><dd>§4.1–4.4；Fig.4–5、14；Table 1–2。</dd></dl><p><a href="https://arxiv.org/abs/2410.07369" rel="noreferrer" target="_blank">查阅原论文</a></p></section><dl><dt>项目主页</dt><dd>本轮未找到</dd><dt>官方代码</dt><dd><a href="https://github.com/XuandongZhao/PRC-Watermark" rel="noreferrer" target="_blank">github.com/XuandongZhao/PRC-Watermark</a></dd><dt>HF 水印模型</dt><dd>本轮未找到</dd><dt>数据集／评测资源</dt><dd>本轮未找到</dd><dt>其他官方资源</dt><dd>本轮未找到</dd></dl><p class="paper-note">涉及 LDPC 实例时同时阅读 USENIX Security 2026 的具体参数安全分析。</p><p class="checked">核实：2026-11-04 · 未核实展示类型</p></div></details><details class="paper" data-search="wouaf WOUAF: Weight Modulation for User Attribution and Fingerprinting in Text-to-Image Diffusion Models 图像 · 权重调制／用户指纹 Kim, Changhoon、Min, Kyle、Patel, Maitreya、Cheng, Sheng、Yang, Yezhou CVPR 2024；正式论文集" id="paper-wouaf"><summary><span class="paper-index">13</span><span><span class="paper-title">WOUAF: Weight Modulation for User Attribution and Fingerprinting in Text-to-Image Diffusion Models</span><span class="paper-meta">图像 · 权重调制／用户指纹 · CVPR 2024；正式论文集 · 鲁棒性与开销</span></span></summary><div class="paper-body"><p><strong>作者：</strong>Kim, Changhoon、Min, Kyle、Patel, Maitreya、Cheng, Sheng、Yang, Yezhou<br/><strong>单位：</strong>Arizona State University；Intel Labs</p><p><a href="https://arxiv.org/abs/2306.04744" rel="noreferrer" target="_blank">论文</a> · <a href="https://openaccess.thecvf.com/content/CVPR2024/html/Kim_WOUAF_Weight_Modulation_for_User_Attribution_and_Fingerprinting_in_Text-to-Image_CVPR_2024_paper.html" rel="noreferrer" target="_blank">发表状态依据</a></p><section aria-label="原论文鲁棒性证据" class="robustness-evidence"><h4>鲁棒性、画质与开销</h4><dl><dt>评测协议与 payload</dt><dd>默认32-bit fingerprint；容量实验16/32/64/128维；MS-COCO、LAION；作者“attribution accuracy”是按bit比对的准确率。</dd><dt>攻击与强度</dt><dd>带攻击训练与不带攻击训练分开；超出训练强度的crop30%、rotation±40°、blur9、brightness±.4、noise.3、erase30%。</dd><dt>原论文代表结果</dt><dd>robust WOUAF-all：crop .946、rotate .923、blur .657、brightness .975、noise .970、erase .991。</dd><dt>薄弱项与适用边界</dt><dd>blur仍明显降低；不能把Table1的.99直接解释为百万用户整身份99%正确。</dd><dt>画质</dt><dd>WOUAF-all基线COCO FID24.42；组合攻击训练版本FID26.85，显示鲁棒性/画质权衡。</dd><dt>计算与存储开销</dt><dd>每用户参数生成&lt;1 s是参数调制时间，不是图像生成/提取总耗时。</dd><dt>原文定位</dt><dd>§4；Table 1–2；Appendix C.7 Table 6–8。</dd></dl><p><a href="https://arxiv.org/abs/2306.04744" rel="noreferrer" target="_blank">查阅原论文</a></p></section><dl><dt>项目主页</dt><dd>本轮未找到</dd><dt>官方代码</dt><dd><a href="https://github.com/kylemin/WOUAF" rel="noreferrer" target="_blank">github.com/kylemin/WOUAF</a></dd><dt>HF 水印模型</dt><dd>本轮未找到</dd><dt>数据集／评测资源</dt><dd>本轮未找到</dd><dt>其他官方资源</dt><dd><a href="https://huggingface.co/spaces/wouaf/WOUAF-Text-to-Image" rel="noreferrer" target="_blank">huggingface.co/spaces/wouaf/WOUAF-Text-to-Image</a></dd></dl><p class="checked">核实：2026-11-04 · 未核实展示类型</p></div></details><details class="paper" data-search="aqualora AquaLoRA: Toward White-box Protection for Customized Stable Diffusion Models via Watermark LoRA 图像 · 主干 LoRA／学习型 Feng, Weitao、Zhou, Wenbo、He, Jiyan、Zhang, Jie、Wei, Tianyi、Li, Guanlin、Zhang, Tianwei、Zhang, Weiming、Yu, Nenghai ICML 2024；正式论文集" id="paper-aqualora"><summary><span class="paper-index">14</span><span><span class="paper-title">AquaLoRA: Toward White-box Protection for Customized Stable Diffusion Models via Watermark LoRA</span><span class="paper-meta">图像 · 主干 LoRA／学习型 · ICML 2024；正式论文集 · 鲁棒性与开销</span></span></summary><div class="paper-body"><p><strong>作者：</strong>Feng, Weitao、Zhou, Wenbo、He, Jiyan、Zhang, Jie、Wei, Tianyi、Li, Guanlin、Zhang, Tianwei、Zhang, Weiming、Yu, Nenghai<br/><strong>单位：</strong>University of Science and Technology of China；Nanyang Technological University</p><p><a href="https://arxiv.org/abs/2405.11135" rel="noreferrer" target="_blank">论文</a> · <a href="https://proceedings.mlr.press/v235/feng24k.html" rel="noreferrer" target="_blank">发表状态依据</a></p><section aria-label="原论文鲁棒性证据" class="robustness-evidence"><h4>鲁棒性、画质与开销</h4><dl><dt>评测协议与 payload</dt><dd>48-bit；SD1.5及25个定制模型；定制模型各100图；TPR@FPR=10⁻⁶与BA。</dd><dt>攻击与强度</dt><dd>color jitter、crop&amp;resize、blur、noise、JPEG、两种diffusion denoising；另sampler/CFG/VAE替换。</dd><dt>原论文代表结果</dt><dd>SD：clean BA95.79%；攻击均值91.86%；JPEG94.92%、Denoising87.58%、Denoising-v2 86.83%；对应平均TPR=.906。</dd><dt>薄弱项与适用边界</dt><dd>clean也不是每条48-bit必然全对；跨定制模型平均攻击BA90.27%、TPR=.861。</dd><dt>画质</dt><dd>SD FID24.88 vs24.26；DreamSim .201，生成中改变轨迹会放大配对差异。</dd><dt>计算与存储开销</dt><dd>LoRA可合并权重，省去迭代反演；训练和消息调制成本需另计。</dd><dt>原文定位</dt><dd>Table 1–4；§5.1–5.3；Appendix C.2。</dd></dl><p><a href="https://arxiv.org/abs/2405.11135" rel="noreferrer" target="_blank">查阅原论文</a></p></section><dl><dt>项目主页</dt><dd>本轮未找到</dd><dt>官方代码</dt><dd><a href="https://github.com/Georgefwt/AquaLoRA" rel="noreferrer" target="_blank">github.com/Georgefwt/AquaLoRA</a></dd><dt>HF 水印模型</dt><dd><a href="https://huggingface.co/georgefen/AquaLoRA-Models" rel="noreferrer" target="_blank">huggingface.co/georgefen/AquaLoRA-Models</a></dd><dt>数据集／评测资源</dt><dd>本轮未找到</dd><dt>其他官方资源</dt><dd>本轮未找到</dd></dl><p class="checked">核实：2026-11-04 · 未核实展示类型</p></div></details><details class="paper" data-search="wam Watermark Anything with Localized Messages 图像 · 局部后处理 Sander, Tom、Fernandez, Pierre、Durmus, Alain、Furon, Teddy、Douze, Matthijs ICLR 2025；正式论文集" id="paper-wam"><summary><span class="paper-index">15</span><span><span class="paper-title">Watermark Anything with Localized Messages</span><span class="paper-meta">图像 · 局部后处理 · ICLR 2025；正式论文集 · 鲁棒性与开销</span></span></summary><div class="paper-body"><p><strong>作者：</strong>Sander, Tom、Fernandez, Pierre、Durmus, Alain、Furon, Teddy、Douze, Matthijs<br/><strong>单位：</strong>Meta FAIR；CMAP, École polytechnique</p><p><a href="https://arxiv.org/abs/2411.07231" rel="noreferrer" target="_blank">论文</a> · <a href="https://proceedings.iclr.cc/paper_files/paper/2025/hash/c5ee1911dffe4886367eee7fca314235-Abstract-Conference.html" rel="noreferrer" target="_blank">发表状态依据</a></p><section aria-label="原论文鲁棒性证据" class="robustness-evidence"><h4>鲁棒性、画质与开销</h4><dl><dt>评测协议与 payload</dt><dd>32-bit；COCO/DIV2K；像素级检测与局部消息聚类；不能只看整图检测。</dd><dt>攻击与强度</dt><dd>几何、值域、inpainting、splicing；另DiffPure与VAE重建压力测试。</dd><dt>原论文代表结果</dt><dd>COCO：geometry TPR99.3%/BA91.8%；inpainting97.9%/99.2%；splicing100%/95.3%，报告FPR .04%。</dd><dt>薄弱项与适用边界</dt><dd>DiffPure攻击图PSNR24.9 dB时BA49.1%，接近随机；局部拼接鲁棒不等于强再生成鲁棒。</dd><dt>画质</dt><dd>COCO PSNR38.3 dB、SSIM .99、LPIPS .04。</dd><dt>计算与存储开销</dt><dd>局部extractor与聚类，额外同步/定位开销；本轮未核实统一硬件时间。</dd><dt>原文定位</dt><dd>Table 1–2；Appendix Table 9；§5局部水印。</dd></dl><p><a href="https://arxiv.org/abs/2411.07231" rel="noreferrer" target="_blank">查阅原论文</a></p></section><dl><dt>项目主页</dt><dd><a href="https://pierrefdz.github.io/publications/watermark-anything/" rel="noreferrer" target="_blank">pierrefdz.github.io/publications/watermark-anything/</a></dd><dt>官方代码</dt><dd><a href="https://github.com/facebookresearch/watermark-anything" rel="noreferrer" target="_blank">github.com/facebookresearch/watermark-anything</a></dd><dt>HF 水印模型</dt><dd><a href="https://huggingface.co/facebook/watermark-anything" rel="noreferrer" target="_blank">huggingface.co/facebook/watermark-anything</a></dd><dt>数据集／评测资源</dt><dd>本轮未找到</dd><dt>其他官方资源</dt><dd>本轮未找到</dd></dl><p class="checked">核实：2026-11-04 · 未核实展示类型</p></div></details><details class="paper" data-search="vine Robust Watermarking Using Generative Priors Against Image Editing: From Benchmarking to Advances 图像 · 生成先验后处理／编辑评测 Lu, Shilin、Zhou, Zihan、Lu, Jiayou、Zhu, Yuanzhi、Kong, Adams Wai-Kin ICLR 2025；作者 arXiv 接收说明" id="paper-vine"><summary><span class="paper-index">16</span><span><span class="paper-title">Robust Watermarking Using Generative Priors Against Image Editing: From Benchmarking to Advances</span><span class="paper-meta">图像 · 生成先验后处理／编辑评测 · ICLR 2025；作者 arXiv 接收说明 · 鲁棒性与开销</span></span></summary><div class="paper-body"><p><strong>作者：</strong>Lu, Shilin、Zhou, Zihan、Lu, Jiayou、Zhu, Yuanzhi、Kong, Adams Wai-Kin<br/><strong>单位：</strong>Nanyang Technological University；ETH Zürich</p><p><a href="https://arxiv.org/abs/2410.18775" rel="noreferrer" target="_blank">论文</a> · <a href="https://arxiv.org/abs/2410.18775" rel="noreferrer" target="_blank">发表状态依据</a></p><section aria-label="原论文鲁棒性证据" class="robustness-evidence"><h4>鲁棒性、画质与开销</h4><dl><dt>评测协议与 payload</dt><dd>100-bit；主表512×512；画质10,000图，每编辑方式5,000图跨难度平均；TPR@.1%FPR。</dd><dt>攻击与强度</dt><dd>随机/确定性再生成、Instruct-Pix2Pix、UltraEdit、MagicBrush、局部inpainting、SVD图生视频。</dd><dt>原论文代表结果</dt><dd>VINE-R：stochastic regen99.66%、Pix2Pix97.46%、global UltraEdit86.86%、SVD I2V36.33%。</dd><dt>薄弱项与适用边界</dt><dd>强图像编辑表现不等于I2V鲁棒；36.33%是检测率而非整消息恢复。Base与Robust不要混用。</dd><dt>画质</dt><dd>Robust PSNR37.34 dB、LPIPS .0063；Base40.51 dB/.0029，存在代价。</dd><dt>计算与存储开销</dt><dd>Table7 VINE运行.0795 s/图、GPU内存4,982 MB（论文计时口径）；未按视频长度外推。</dd><dt>原文定位</dt><dd>Table 1；Appendix Table 6–7。</dd></dl><p><a href="https://arxiv.org/abs/2410.18775" rel="noreferrer" target="_blank">查阅原论文</a></p></section><dl><dt>项目主页</dt><dd>本轮未找到</dd><dt>官方代码</dt><dd><a href="https://github.com/Shilin-LU/VINE" rel="noreferrer" target="_blank">github.com/Shilin-LU/VINE</a></dd><dt>HF 水印模型</dt><dd><a href="https://huggingface.co/Shilin-LU/VINE-B-Enc" rel="noreferrer" target="_blank">huggingface.co/Shilin-LU/VINE-B-Enc</a> · <a href="https://huggingface.co/Shilin-LU/VINE-B-Dec" rel="noreferrer" target="_blank">huggingface.co/Shilin-LU/VINE-B-Dec</a> · <a href="https://huggingface.co/Shilin-LU/VINE-R-Enc" rel="noreferrer" target="_blank">huggingface.co/Shilin-LU/VINE-R-Enc</a> · <a href="https://huggingface.co/Shilin-LU/VINE-R-Dec" rel="noreferrer" target="_blank">huggingface.co/Shilin-LU/VINE-R-Dec</a></dd><dt>数据集／评测资源</dt><dd><a href="https://huggingface.co/datasets/Shilin-LU/W-Bench" rel="noreferrer" target="_blank">huggingface.co/datasets/Shilin-LU/W-Bench</a></dd><dt>其他官方资源</dt><dd>本轮未找到</dd></dl><p class="checked">核实：2026-11-04 · 未核实展示类型</p></div></details><details class="paper" data-search="wmar Watermarking Autoregressive Image Generation 图像 · AR token 水印 Jovanović, Nikola、Labiad, Ismail、Souček, Tomáš、Vechev, Martin、Fernandez, Pierre NeurIPS 2025；正式论文集" id="paper-wmar"><summary><span class="paper-index">17</span><span><span class="paper-title">Watermarking Autoregressive Image Generation</span><span class="paper-meta">图像 · AR token 水印 · NeurIPS 2025；正式论文集 · 鲁棒性与开销</span></span></summary><div class="paper-body"><p><strong>作者：</strong>Jovanović, Nikola、Labiad, Ismail、Souček, Tomáš、Vechev, Martin、Fernandez, Pierre<br/><strong>单位：</strong>Meta FAIR；ETH Zurich；Université Paris-Saclay</p><p><a href="https://arxiv.org/abs/2506.16349" rel="noreferrer" target="_blank">论文</a> · <a href="https://papers.neurips.cc/paper_files/paper/2025/hash/67cef321196556c4f1e17989ed7a8adb-Abstract-Conference.html" rel="noreferrer" target="_blank">发表状态依据</a></p><section aria-label="原论文鲁棒性证据" class="robustness-evidence"><h4>鲁棒性、画质与开销</h4><dl><dt>评测协议与 payload</dt><dd>AR零bit检测；Taming256、Chameleon512、RAR-XL256；TPR@1%FPR，Base/FT/Augs/Sync分开。</dd><dt>攻击与强度</dt><dd>valuemetric、geometric、adversarial purification、neural compression。</dd><dt>原论文代表结果</dt><dd>Chameleon完整FT+Augs+Sync：clean .97、value .76、geometry .64、purification .81、neural compression .86。</dd><dt>薄弱项与适用边界</dt><dd>无Sync的FT+Augs几何TPR仅.02；Sync提高几何性能，但clean/value也有退化，不能只摘最高列。</dd><dt>画质</dt><dd>报告FID等与微调强度权衡；本轮未提取完整版本配对画质数字。</dd><dt>计算与存储开销</dt><dd>无需扩散反演，但包含tokenizer和同步器；有专门训练。</dd><dt>原文定位</dt><dd>Table 2；Appendix E.2/F。</dd></dl><p><a href="https://arxiv.org/abs/2506.16349" rel="noreferrer" target="_blank">查阅原论文</a></p></section><dl><dt>项目主页</dt><dd>本轮未找到</dd><dt>官方代码</dt><dd><a href="https://github.com/facebookresearch/wmar" rel="noreferrer" target="_blank">github.com/facebookresearch/wmar</a></dd><dt>HF 水印模型</dt><dd>本轮未找到</dd><dt>数据集／评测资源</dt><dd>本轮未找到</dd><dt>其他官方资源</dt><dd><a href="https://dl.fbaipublicfiles.com/wmar/finetunes/chameleon7b_decoder_ft_delta.pth" rel="noreferrer" target="_blank">dl.fbaipublicfiles.com/wmar/finetunes/chameleon7b_decoder_ft_delta.pth</a> · <a href="https://dl.fbaipublicfiles.com/wmar/finetunes/chameleon7b_encoder_ft_delta.pth" rel="noreferrer" target="_blank">dl.fbaipublicfiles.com/wmar/finetunes/chameleon7b_encoder_ft_delta.pth</a></dd></dl><p class="checked">核实：2026-11-04 · 未核实展示类型</p></div></details><details class="paper" data-search="bitmark BitMark: Watermarking Bitwise Autoregressive Image Generative Models 图像 · bitwise AR／radioactivity Kerner, Louis、Meintz, Michel、Zhao, Bihe、Boenisch, Franziska、Dziedzic, Adam NeurIPS 2025；作者 arXiv 接收说明" id="paper-bitmark"><summary><span class="paper-index">18</span><span><span class="paper-title">BitMark: Watermarking Bitwise Autoregressive Image Generative Models</span><span class="paper-meta">图像 · bitwise AR／radioactivity · NeurIPS 2025；作者 arXiv 接收说明 · 鲁棒性与开销</span></span></summary><div class="paper-body"><p><strong>作者：</strong>Kerner, Louis、Meintz, Michel、Zhao, Bihe、Boenisch, Franziska、Dziedzic, Adam<br/><strong>单位：</strong>CISPA Helmholtz Center for Information Security</p><p><a href="https://arxiv.org/abs/2506.21209" rel="noreferrer" target="_blank">论文</a> · <a href="https://arxiv.org/abs/2506.21209" rel="noreferrer" target="_blank">发表状态依据</a></p><section aria-label="原论文鲁棒性证据" class="robustness-evidence"><h4>鲁棒性、画质与开销</h4><dl><dt>评测协议与 payload</dt><dd>零bit；Infinity-2B δ=2、Infinity-8B与Instella δ=1.5；指标TPR@1%FPR。</dd><dt>攻击与强度</dt><dd>noise、blur、color、rotate、crop、JPEG、flip、VAE重建、CtrlRegen+、watermarks-in-the-sand。</dd><dt>原论文代表结果</dt><dd>Infinity-2B：clean100%、rotate20.1%、crop98.8%、CtrlRegen+91.6%；8B对应rotate57.6%、CtrlRegen+30.4%。</dd><dt>薄弱项与适用边界</dt><dd>跨backbone鲁棒性差别很大；radioactivity实验不等于单图任意message恢复。</dd><dt>画质</dt><dd>Table1按logit bias δ报告生成质量；提高δ的质量代价不能忽略。</dd><dt>计算与存储开销</dt><dd>采样时改logits，读出需重tokenize；本轮未核实统一端到端延迟。</dd><dt>原文定位</dt><dd>Table 1–4；§4.3。</dd></dl><p><a href="https://arxiv.org/abs/2506.21209" rel="noreferrer" target="_blank">查阅原论文</a></p></section><dl><dt>项目主页</dt><dd>本轮未找到</dd><dt>官方代码</dt><dd><a href="https://github.com/sprintml/BitMark" rel="noreferrer" target="_blank">github.com/sprintml/BitMark</a></dd><dt>HF 水印模型</dt><dd>本轮未找到</dd><dt>数据集／评测资源</dt><dd>本轮未找到</dd><dt>其他官方资源</dt><dd>本轮未找到</dd></dl><p class="checked">核实：2026-11-04 · 未核实展示类型</p></div></details><details class="paper" data-search="syncseal Geometric Image Synchronization with Deep Watermarking 图像 · 几何同步 Fernandez, Pierre、Souček, Tomáš、Jovanović, Nikola、Elsahar, Hady、Rebuffi, Sylvestre-Alvise、Lacatusu, Valeriu、Tran, Tuan、Mourachko, Alexandre 预印本；本轮未确认正式录用" id="paper-syncseal"><summary><span class="paper-index">19</span><span><span class="paper-title">Geometric Image Synchronization with Deep Watermarking</span><span class="paper-meta">图像 · 几何同步 · 预印本；本轮未确认正式录用 · 鲁棒性与开销</span></span></summary><div class="paper-body"><p><strong>作者：</strong>Fernandez, Pierre、Souček, Tomáš、Jovanović, Nikola、Elsahar, Hady、Rebuffi, Sylvestre-Alvise、Lacatusu, Valeriu、Tran, Tuan、Mourachko, Alexandre<br/><strong>单位：</strong>Meta FAIR；ETH Zurich</p><p><a href="https://arxiv.org/abs/2509.15208" rel="noreferrer" target="_blank">论文</a> · <a href="https://arxiv.org/abs/2509.15208" rel="noreferrer" target="_blank">发表状态依据</a></p><section aria-label="原论文鲁棒性证据" class="robustness-evidence"><h4>鲁棒性、画质与开销</h4><dl><dt>评测协议与 payload</dt><dd>同步模块，自己不承担自由payload；Table4：512图像后处理BA、256生成图像TPR@1%FPR分开。</dd><dt>攻击与强度</dt><dd>horizontal flip、rotation30°、crop .5、perspective .3；同步误差另用角点距离。</dd><dt>原论文代表结果</dt><dd>TrustMark+Sync BA：rotate .99、crop .92、perspective .97；无Sync对应.50/.53/.51。WMAR+Sync平均TPR .97。</dd><dt>薄弱项与适用边界</dt><dd>这是组合系统增益；不能把同步模块的角点精度当消息恢复率，也不能忽略其额外训练/信号。</dd><dt>画质</dt><dd>模块Table3 PSNR43.9 dB、SSIM .994。</dd><dt>计算与存储开销</dt><dd>模块embed/extract各12 ms（论文Table3口径），还需原水印系统的写入/提取。</dd><dt>原文定位</dt><dd>Table 2–4。</dd></dl><p><a href="https://arxiv.org/abs/2509.15208" rel="noreferrer" target="_blank">查阅原论文</a></p></section><dl><dt>项目主页</dt><dd>本轮未找到</dd><dt>官方代码</dt><dd><a href="https://github.com/facebookresearch/wmar/tree/main/syncseal" rel="noreferrer" target="_blank">github.com/facebookresearch/wmar/tree/main/syncseal</a></dd><dt>HF 水印模型</dt><dd>本轮未找到</dd><dt>数据集／评测资源</dt><dd>本轮未找到</dd><dt>其他官方资源</dt><dd><a href="https://dl.fbaipublicfiles.com/wmar/syncseal/paper/syncmodel.jit.pt" rel="noreferrer" target="_blank">dl.fbaipublicfiles.com/wmar/syncseal/paper/syncmodel.jit.pt</a></dd></dl><p class="checked">核实：2026-11-04 · 未核实展示类型</p></div></details><details class="paper" data-search="dvmark DVMark: A Deep Multiscale Framework for Video Watermarking 视频 · 多尺度后处理 Luo, Xiyang、Li, Yinxiao、Chang, Huiwen、Liu, Ce、Milanfar, Peyman、Yang, Feng IEEE Transactions on Image Processing；Google Research 页面标注 2023，正式卷期年份待核实" id="paper-dvmark"><summary><span class="paper-index">20</span><span><span class="paper-title">DVMark: A Deep Multiscale Framework for Video Watermarking</span><span class="paper-meta">视频 · 多尺度后处理 · IEEE Transactions on Image Processing；Google Research 页面标注 2023，正式卷期年份待核实 · 鲁棒性与开销</span></span></summary><div class="paper-body"><p><strong>作者：</strong>Luo, Xiyang、Li, Yinxiao、Chang, Huiwen、Liu, Ce、Milanfar, Peyman、Yang, Feng<br/><strong>单位：</strong>Google Research</p><p><a href="https://arxiv.org/abs/2104.12734" rel="noreferrer" target="_blank">论文</a> · <a href="https://research.google/pubs/dvmark-a-deep-multiscale-network-for-video-watermarking/" rel="noreferrer" target="_blank">发表状态依据</a></p><section aria-label="原论文鲁棒性证据" class="robustness-evidence"><h4>鲁棒性、画质与开销</h4><dl><dt>评测协议与 payload</dt><dd>96-bit；500随机视频；训练片段16帧；主指标BA；另测试未知位置水印片段插入。</dd><dt>攻击与强度</dt><dd>H.264、crop、frame drop、swap、average、blur、noise、hue；把16帧有标记片段插入无标记背景。</dd><dt>原论文代表结果</dt><dd>720帧背景：带定位detector读出BA90.02%，不带定位52.14%；60帧背景分别99.62%/85.19%。</dd><dt>薄弱项与适用边界</dt><dd>定位可以缓解“噪声片段淹没”，但背景加长仍下降；不是90.02%的96-bit整消息恢复。</dd><dt>画质</dt><dd>Table2 PSNR37.0 dB、SSIM .985。</dd><dt>计算与存储开销</dt><dd>需要检测预筛选与视频decoder；本轮未核实完整计时。</dd><dt>原文定位</dt><dd>Table 1–2、5；§4视频编辑应用。</dd></dl><p><a href="https://arxiv.org/abs/2104.12734" rel="noreferrer" target="_blank">查阅原论文</a></p></section><dl><dt>项目主页</dt><dd>本轮未找到</dd><dt>官方代码</dt><dd>本轮未找到</dd><dt>HF 水印模型</dt><dd>本轮未找到</dd><dt>数据集／评测资源</dt><dd>本轮未找到</dd><dt>其他官方资源</dt><dd>本轮未找到</dd></dl><p class="checked">核实：2026-11-04 · 未核实展示类型</p></div></details><details class="paper" data-search="videoseal Video Seal: Open and Efficient Video Watermarking 视频 · 后处理 Fernandez, Pierre、Elsahar, Hady、Yalniz, I. Zeki、Mourachko, Alexandre 预印本；本轮未确认会议或期刊录用" id="paper-videoseal"><summary><span class="paper-index">21</span><span><span class="paper-title">Video Seal: Open and Efficient Video Watermarking</span><span class="paper-meta">视频 · 后处理 · 预印本；本轮未确认会议或期刊录用 · 鲁棒性与开销</span></span></summary><div class="paper-body"><p><strong>作者：</strong>Fernandez, Pierre、Elsahar, Hady、Yalniz, I. Zeki、Mourachko, Alexandre<br/><strong>单位：</strong>Meta FAIR</p><p><a href="https://arxiv.org/abs/2412.09492" rel="noreferrer" target="_blank">论文</a> · <a href="https://arxiv.org/abs/2412.09492" rel="noreferrer" target="_blank">发表状态依据</a></p><section aria-label="原论文鲁棒性证据" class="robustness-evidence"><h4>鲁棒性、画质与开销</h4><dl><dt>评测协议与 payload</dt><dd>原论文96-bit checkpoint；SA-V，k=4传播；从前3秒读出。不同于后续仓库256-bit版本。</dd><dt>攻击与强度</dt><dd>值域、几何、视频codec、组合攻击；各类别内部跨强度平均。</dd><dt>原论文代表结果</dt><dd>SA-V BA：clean .99、value .90、geometry .85、compression .85、combined .73。</dd><dt>薄弱项与适用边界</dt><dd>组合攻击是明显薄弱项；该结果未证明未知多message拼接定位或分钟级流式提取。</dd><dt>画质</dt><dd>视频PSNR48.02 dB、SSIM .998。</dd><dt>计算与存储开销</dt><dd>Table6每1秒视频：GPU写入.42 s、提取.11 s；CPU1.14/.69 s；20视频平均，非每帧延迟。</dd><dt>原文定位</dt><dd>Table 4–6；Appendix B.2。</dd></dl><p><a href="https://arxiv.org/abs/2412.09492" rel="noreferrer" target="_blank">查阅原论文</a></p></section><dl><dt>项目主页</dt><dd>本轮未找到</dd><dt>官方代码</dt><dd><a href="https://github.com/facebookresearch/videoseal" rel="noreferrer" target="_blank">github.com/facebookresearch/videoseal</a></dd><dt>HF 水印模型</dt><dd>本轮未找到</dd><dt>数据集／评测资源</dt><dd>本轮未找到</dd><dt>其他官方资源</dt><dd><a href="https://dl.fbaipublicfiles.com/videoseal/y_256b_img.pth" rel="noreferrer" target="_blank">dl.fbaipublicfiles.com/videoseal/y_256b_img.pth</a></dd></dl><p class="paper-note">官方仓库同时含后续 Pixel Seal 等模型；使用时固定所选 checkpoint，不能混用不同版本结果。</p><p class="checked">核实：2026-11-04 · 未核实展示类型</p></div></details><details class="paper" data-search="pixelseal Pixel Seal: Adversarial-only training for invisible image and video watermarking 图像／视频 · 后处理 Souček, Tomáš、Fernandez, Pierre、Elsahar, Hady、Rebuffi, Sylvestre-Alvise、Lacatusu, Valeriu、Tran, Tuan、Sander, Tom、Mourachko, Alexandre 预印本；本轮未确认会议或期刊录用" id="paper-pixelseal"><summary><span class="paper-index">22</span><span><span class="paper-title">Pixel Seal: Adversarial-only training for invisible image and video watermarking</span><span class="paper-meta">图像／视频 · 后处理 · 预印本；本轮未确认会议或期刊录用 · 鲁棒性与开销</span></span></summary><div class="paper-body"><p><strong>作者：</strong>Souček, Tomáš、Fernandez, Pierre、Elsahar, Hady、Rebuffi, Sylvestre-Alvise、Lacatusu, Valeriu、Tran, Tuan、Sander, Tom、Mourachko, Alexandre<br/><strong>单位：</strong>Meta FAIR</p><p><a href="https://arxiv.org/abs/2512.16874" rel="noreferrer" target="_blank">论文</a> · <a href="https://arxiv.org/abs/2512.16874" rel="noreferrer" target="_blank">发表状态依据</a></p><section aria-label="原论文鲁棒性证据" class="robustness-evidence"><h4>鲁棒性、画质与开销</h4><dl><dt>评测协议与 payload</dt><dd>256-bit；Meta AI/SA-1b图像、MovieGen/SA-V视频；BA与−log10(p)分列。</dd><dt>攻击与强度</dt><dd>值域、几何、JPEG、H.264/H.265/H264rgb、组合；视频与图像攻击集合不同。</dd><dt>原论文代表结果</dt><dd>SA-V：clean1、geometry .98、compression .86、combined .68。视频附录：H264 CRF23/40/50 BA=1/.77/.52。</dd><dt>薄弱项与适用边界</dt><dd>强压缩与组合仍接近随机；高几何鲁棒性不代表所有攻击强于其他版本。</dd><dt>画质</dt><dd>Table2所列质量协议PSNR48.9 dB、SSIM .9905；不与视频攻击表跨数据集硬配对。</dd><dt>计算与存储开销</dt><dd>可使用时间传播；需要同时报告传播间隔与质量/鲁棒性，论文Table4有该消融。</dd><dt>原文定位</dt><dd>Table 1–4；Appendix逐攻击表。</dd></dl><p><a href="https://arxiv.org/abs/2512.16874" rel="noreferrer" target="_blank">查阅原论文</a></p></section><dl><dt>项目主页</dt><dd>本轮未找到</dd><dt>官方代码</dt><dd><a href="https://github.com/facebookresearch/videoseal" rel="noreferrer" target="_blank">github.com/facebookresearch/videoseal</a></dd><dt>HF 水印模型</dt><dd>本轮未找到</dd><dt>数据集／评测资源</dt><dd>本轮未找到</dd><dt>其他官方资源</dt><dd><a href="https://dl.fbaipublicfiles.com/videoseal/pixelseal/checkpoint.pth" rel="noreferrer" target="_blank">dl.fbaipublicfiles.com/videoseal/pixelseal/checkpoint.pth</a></dd></dl><p class="checked">核实：2026-11-04 · 未核实展示类型</p></div></details><details class="paper" data-search="videoshield VideoShield: Regulating Diffusion-based Video Generation Models via Watermarking 视频 · 噪声编码／training-free Hu, Runyi、Zhang, Jie、Li, Yiming、Li, Jiwei、Guo, Qing、Qiu, Han、Zhang, Tianwei ICLR 2025（官方论文集）" id="paper-videoshield"><summary><span class="paper-index">23</span><span><span class="paper-title">VideoShield: Regulating Diffusion-based Video Generation Models via Watermarking</span><span class="paper-meta">视频 · 噪声编码／training-free · ICLR 2025（官方论文集） · 鲁棒性与开销</span></span></summary><div class="paper-body"><p><strong>作者：</strong>Hu, Runyi、Zhang, Jie、Li, Yiming、Li, Jiwei、Guo, Qing、Qiu, Han、Zhang, Tianwei<br/><strong>单位：</strong>Nanyang Technological University；A*STAR (CFAR / IHPC)；Zhejiang University；Tsinghua University</p><p><a href="https://arxiv.org/abs/2501.14195" rel="noreferrer" target="_blank">论文</a> · <a href="https://proceedings.iclr.cc/paper_files/paper/2025/hash/8227285e32f70e07fa3a247f3a48006d-Abstract-Conference.html" rel="noreferrer" target="_blank">发表状态依据</a></p><section aria-label="原论文鲁棒性证据" class="robustness-evidence"><h4>鲁棒性、画质与开销</h4><dl><dt>评测协议与 payload</dt><dd>512-bit；ModelScope与SVD；主表BA；时间篡改定位是另一任务。</dd><dt>攻击与强度</dt><dd>MPEG-4、frame average/swap、Gaussian noise/blur、median、salt&amp;pepper、crop、random drop、resize、brightness。</dd><dt>原论文代表结果</dt><dd>ModelScope攻击平均BA .984，SVD .959；SVD Gaussian noise .768、salt&amp;pepper .897、MPEG4 .984。</dd><dt>薄弱项与适用边界</dt><dd>附录Random Drop不可直接解释为未知删帧后的盲payload恢复；变帧数、模板形状和原序列侧信息需另查。</dd><dt>画质</dt><dd>主表综合video quality：MS .806、SVD .836；这是论文指标均值，不是PSNR。</dd><dt>计算与存储开销</dt><dd>初始采样+整段反演；论文结果不等于我们H20实测，也未证明长片长提取成本固定。</dd><dt>原文定位</dt><dd>Table 1；Appendix E.2 Table 11；时间定位Table 2。</dd></dl><p><a href="https://arxiv.org/abs/2501.14195" rel="noreferrer" target="_blank">查阅原论文</a></p></section><dl><dt>项目主页</dt><dd>本轮未找到</dd><dt>官方代码</dt><dd><a href="https://github.com/hurunyi/VideoShield" rel="noreferrer" target="_blank">github.com/hurunyi/VideoShield</a></dd><dt>HF 水印模型</dt><dd>本轮未找到</dd><dt>数据集／评测资源</dt><dd>本轮未找到</dd><dt>其他官方资源</dt><dd>本轮未找到</dd></dl><p class="checked">核实：2026-11-04 · 未核实展示类型</p></div></details><details class="paper" data-search="videomark VideoMark: A Distortion-Free Robust Watermarking Framework for Video Diffusion Models 视频 · PRC／时间匹配 Hu, Xuming、Li, Hanqian、Li, Jungang、Huang, Yu、Liu, Shuliang、Zheng, Qi、Chen, Junhao、Liu, Aiwei 预印本；本轮未确认会议或期刊录用" id="paper-videomark"><summary><span class="paper-index">24</span><span><span class="paper-title">VideoMark: A Distortion-Free Robust Watermarking Framework for Video Diffusion Models</span><span class="paper-meta">视频 · PRC／时间匹配 · 预印本；本轮未确认会议或期刊录用 · 鲁棒性与开销</span></span></summary><div class="paper-body"><p><strong>作者：</strong>Hu, Xuming、Li, Hanqian、Li, Jungang、Huang, Yu、Liu, Shuliang、Zheng, Qi、Chen, Junhao、Liu, Aiwei<br/><strong>单位：</strong>Hong Kong University of Science and Technology (Guangzhou)；Tsinghua University</p><p><a href="https://arxiv.org/abs/2504.16359" rel="noreferrer" target="_blank">论文</a> · <a href="https://arxiv.org/abs/2504.16359" rel="noreferrer" target="_blank">发表状态依据</a></p><section aria-label="原论文鲁棒性证据" class="robustness-evidence"><h4>鲁棒性、画质与开销</h4><dl><dt>评测协议与 payload</dt><dd>arXiv v3；ModelScope/I2VGen-XL；clean容量可512-bit/帧，空间攻击主结果用32-bit/帧；TMM使用登记序列。</dd><dt>攻击与强度</dt><dd>swap/insert/drop；空间噪声、blur等；16→32帧长度外推。</dd><dt>原论文代表结果</dt><dd>I2V空间攻击平均BA .911，Gaussian blur .857；时间匹配准确率swap/insert/drop=.996/.989/.996。</dd><dt>薄弱项与适用边界</dt><dd>16→32帧，I2V提取BA .997→.816、T2V1→.925；TMM匹配准确率不等于未知消息的盲整条恢复。</dd><dt>画质</dt><dd>论文报告随长度变化的视频质量；这里不把classifier接近50%的隐蔽性指标当作画质。</dd><dt>计算与存储开销</dt><dd>反演+PRC+序列匹配，存储与片长影响；本轮未核实相同硬件下逐阶段秒数。</dd><dt>原文定位</dt><dd>§5.2–5.3；Table 3–6；Fig.5–7。</dd></dl><p><a href="https://arxiv.org/abs/2504.16359" rel="noreferrer" target="_blank">查阅原论文</a></p></section><dl><dt>项目主页</dt><dd>本轮未找到</dd><dt>官方代码</dt><dd><a href="https://github.com/KYRIE-LI11/VideoMark" rel="noreferrer" target="_blank">github.com/KYRIE-LI11/VideoMark</a></dd><dt>HF 水印模型</dt><dd>本轮未找到</dd><dt>数据集／评测资源</dt><dd>本轮未找到</dd><dt>其他官方资源</dt><dd><a href="https://github.com/KYRIE-LI11/VideoMark/blob/9f8d78b73ab9f9f055651b1b4f37d68bdb05e7be/embedding_and_extraction.py" rel="noreferrer" target="_blank">github.com/KYRIE-LI11/VideoMark/blob/9f8d78b73ab9f9f055651b1b4f37d68bdb05e7be/embedding_and_extraction.py</a> · <a href="https://github.com/KYRIE-LI11/VideoMark/blob/9f8d78b73ab9f9f055651b1b4f37d68bdb05e7be/utils.py" rel="noreferrer" target="_blank">github.com/KYRIE-LI11/VideoMark/blob/9f8d78b73ab9f9f055651b1b4f37d68bdb05e7be/utils.py</a></dd></dl><p class="paper-note">精读采用 arXiv v3（2025-11-16）；官方源码快照 9f8d78b73ab9f9f055651b1b4f37d68bdb05e7be 的时间匹配与论文描述存在差别。TMLR under review 不作为接收证据。</p><p class="checked">核实：2026-11-04 · 未核实展示类型</p></div></details><details class="paper" data-search="lvmark LVMark: Robust Watermark for Latent Video Diffusion Models 视频 · VAE 权重调制 Jang, Youngdong、Jang, MinHyuk、Lee, JaeHyeok、Yang, Feng、Oh, Gyeongrok、Jeong, Jongheon、Kim, Sangpil IEEE Transactions on Information Forensics and Security 2026；21:4908–4923；DOI 10.1109/TIFS.2026.3688194" id="paper-lvmark"><summary><span class="paper-index">25</span><span><span class="paper-title">LVMark: Robust Watermark for Latent Video Diffusion Models</span><span class="paper-meta">视频 · VAE 权重调制 · IEEE Transactions on Information Forensics and Security 2026；21:4908–4923；DOI 10.1109/TIFS.2026.3688194 · 鲁棒性与开销</span></span></summary><div class="paper-body"><p><strong>作者：</strong>Jang, Youngdong、Jang, MinHyuk、Lee, JaeHyeok、Yang, Feng、Oh, Gyeongrok、Jeong, Jongheon、Kim, Sangpil<br/><strong>单位：</strong>Korea University；Google DeepMind</p><p><a href="https://arxiv.org/abs/2412.09122" rel="noreferrer" target="_blank">论文</a> · <a href="https://pure.korea.ac.kr/en/publications/lvmark-robust-watermark-for-latent-video-diffusion-models/" rel="noreferrer" target="_blank">发表状态依据</a></p><section aria-label="原论文鲁棒性证据" class="robustness-evidence"><h4>鲁棒性、画质与开销</h4><dl><dt>评测协议与 payload</dt><dd>OpenSora/DynamiCrafter；主对比32-bit；部分消融是其他容量/设置，不能混在同一行。</dd><dt>攻击与强度</dt><dd>resize50%、crop50%、rotate30°、noise .05、JPEG50、insert3、drop/swap .5、H264 CRF24、组合；另model attacks。</dd><dt>原论文代表结果</dt><dd>主表OpenSora：clean99.99%、H26499.84%、drop99.99%、combined99.83%；DynamiCrafter combined99.74%。</dd><dt>薄弱项与适用边界</dt><dd>强压缩消融另一配置：CRF30 BA97.32%/98.05%；未经统一配置不能与主表近100%直接拼接。</dd><dt>画质</dt><dd>主表PSNR32.65/32.22 dB，FVD63.70/43.27；BA不等于整消息恢复。</dd><dt>计算与存储开销</dt><dd>学习型decoder写入与直接reader；本轮未核实统一GPU时间/显存。</dd><dt>原文定位</dt><dd>主比较质量表、Image/Video Attack表；压缩强度消融表。</dd></dl><p><a href="https://arxiv.org/abs/2412.09122" rel="noreferrer" target="_blank">查阅原论文</a></p></section><dl><dt>项目主页</dt><dd><a href="https://kuai-lab.github.io/lvmark2024/" rel="noreferrer" target="_blank">kuai-lab.github.io/lvmark2024/</a></dd><dt>官方代码</dt><dd>本轮未找到</dd><dt>HF 水印模型</dt><dd>本轮未找到</dd><dt>数据集／评测资源</dt><dd>本轮未找到</dd><dt>其他官方资源</dt><dd>本轮未找到</dd></dl><p class="checked">核实：2026-11-04 · 未核实展示类型</p></div></details><details class="paper" data-search="spdmark SPDMark: Selective Parameter Displacement for Robust Video Watermarking 视频 · decoder 参数字典 Fares, Samar、Tastan, Nurbek、Nandakumar, Karthik CVPR 2026" id="paper-spdmark"><summary><span class="paper-index">26</span><span><span class="paper-title">SPDMark: Selective Parameter Displacement for Robust Video Watermarking</span><span class="paper-meta">视频 · decoder 参数字典 · CVPR 2026 · 鲁棒性与开销</span></span></summary><div class="paper-body"><p><strong>作者：</strong>Fares, Samar、Tastan, Nurbek、Nandakumar, Karthik<br/><strong>单位：</strong>Mohamed bin Zayed University of Artificial Intelligence；Michigan State University</p><p><a href="https://arxiv.org/abs/2512.12090" rel="noreferrer" target="_blank">论文</a> · <a href="https://openaccess.thecvf.com/content/CVPR2026/html/Fares_SPDMark_Selective_Parameter_Displacement_for_Robust_Video_Watermarking_CVPR_2026_paper.html" rel="noreferrer" target="_blank">发表状态依据</a></p><section aria-label="原论文鲁棒性证据" class="robustness-evidence"><h4>鲁棒性、画质与开销</h4><dl><dt>评测协议与 payload</dt><dd>SVD-XT 28×25 bit、ModelScope28×16 bit；frame-key匹配；指标平均BA。</dd><dt>攻击与强度</dt><dd>空间/值域、drop/swap/insert/trim、重压缩、screen recording、STTN、subtitle、crop&amp;drop；额外整帧再生成。</dd><dt>原论文代表结果</dt><dd>SVD-XT：clean .995，攻击平均 .935；screenrec .837、blur .847、crop&amp;drop .856；100%帧diffusion regen(step60) BA=.802。</dd><dt>薄弱项与适用边界</dt><dd>需要base key与原始长度等登记信息；整帧再生成后可检测不等于28×T bit完整恢复。</dd><dt>画质</dt><dd>SVD-XT主体一致性.966、背景一致性.958、运动平滑.975；不要与PSNR互换。</dd><dt>计算与存储开销</dt><dd>无需扩散反演；VAE参数字典写入，frame-level匹配成本仍随长度变化；统一秒数未核实。</dd><dt>原文定位</dt><dd>Table 1–2；Appendix Table5；提取协议。</dd></dl><p><a href="https://arxiv.org/abs/2512.12090" rel="noreferrer" target="_blank">查阅原论文</a></p></section><dl><dt>项目主页</dt><dd>本轮未找到</dd><dt>官方代码</dt><dd><a href="https://github.com/Samar-Fares/SPDMark" rel="noreferrer" target="_blank">github.com/Samar-Fares/SPDMark</a></dd><dt>HF 水印模型</dt><dd>本轮未找到</dd><dt>数据集／评测资源</dt><dd>本轮未找到</dd><dt>其他官方资源</dt><dd><a href="https://openaccess.thecvf.com/content/CVPR2026/supplemental/Fares_SPDMark_Selective_Parameter_CVPR_2026_supplemental.pdf" rel="noreferrer" target="_blank">openaccess.thecvf.com/content/CVPR2026/supplemental/Fares_SPDMark_Selective_Parameter_CVPR_2026_supplemental.pdf</a></dd></dl><p class="checked">核实：2026-11-04 · 未核实展示类型</p></div></details><details class="paper" data-search="sigmark SIGMark: Scalable In-Generation Watermark with Blind Extraction for Video Diffusion 视频 · PRC／因果 VAE 同步 Zhu, Xinjie、Zhao, Zijing、Jin, Hui、Guo, Qingxiao、Ma, Yilong、Wang, Yunhao、Guo, Xiaobing、Zhang, Weifeng ICLR 2026（官方论文集）" id="paper-sigmark"><summary><span class="paper-index">27</span><span><span class="paper-title">SIGMark: Scalable In-Generation Watermark with Blind Extraction for Video Diffusion</span><span class="paper-meta">视频 · PRC／因果 VAE 同步 · ICLR 2026（官方论文集） · 鲁棒性与开销</span></span></summary><div class="paper-body"><p><strong>作者：</strong>Zhu, Xinjie、Zhao, Zijing、Jin, Hui、Guo, Qingxiao、Ma, Yilong、Wang, Yunhao、Guo, Xiaobing、Zhang, Weifeng<br/><strong>单位：</strong>Lenovo Research</p><p><a href="https://arxiv.org/abs/2603.02882" rel="noreferrer" target="_blank">论文</a> · <a href="https://proceedings.iclr.cc/paper_files/paper/2026/hash/f3f6f1739b646e0bd20111261ce23adb-Abstract-Conference.html" rel="noreferrer" target="_blank">发表状态依据</a></p><section aria-label="原论文鲁棒性证据" class="robustness-evidence"><h4>鲁棒性、画质与开销</h4><dl><dt>评测协议与 payload</dt><dd>HunyuanVideo T2V/I2V；空间攻击512-bit，时间攻击512×16-bit，两种payload；BA。</dd><dt>攻击与强度</dt><dd>Gaussian noise、compression、blur；drop、insert、clip；SGO自行分组。</dd><dt>原论文代表结果</dt><dd>I2V空间：clean .98、noise .89、compression .84、blur .95；时间：clean .91、drop .81、insert .87、clip .85。</dd><dt>薄弱项与适用边界</dt><dd>时间列payload更大，不能与空间列当同一基线；.81 BA不等于8,192-bit全对。盲同步也未消除反演损失。</dd><dt>画质</dt><dd>I2V 512-bit V-score .472，无水印.463；512×16-bit .488（作者综合分数）。</dd><dt>计算与存储开销</dt><dd>光流分段+滑窗检测+反演；提取窗口搜索数量影响成本，具体统一耗时未核实。</dd><dt>原文定位</dt><dd>Table 1–3；§4.3。</dd></dl><p><a href="https://arxiv.org/abs/2603.02882" rel="noreferrer" target="_blank">查阅原论文</a></p></section><dl><dt>项目主页</dt><dd><a href="https://jeremyzhao1998.github.io/SIGMark-release/" rel="noreferrer" target="_blank">jeremyzhao1998.github.io/SIGMark-release/</a></dd><dt>官方代码</dt><dd><a href="https://github.com/JeremyZhao1998/SIGMark-release" rel="noreferrer" target="_blank">github.com/JeremyZhao1998/SIGMark-release</a></dd><dt>HF 水印模型</dt><dd>本轮未找到</dd><dt>数据集／评测资源</dt><dd><a href="https://github.com/Vchitect/VBench/tree/master/VBench-2.0/prompts" rel="noreferrer" target="_blank">github.com/Vchitect/VBench/tree/master/VBench-2.0/prompts</a> · <a href="https://github.com/JeremyZhao1998/JeremyZhao1998.github.io/blob/master/images/2026-SIGMark/VBench2_aug_img_prompt.zip" rel="noreferrer" target="_blank">github.com/JeremyZhao1998/JeremyZhao1998.github.io/blob/master/images/2026-SIGMark/VBench2_aug_img_prompt.zip</a></dd><dt>其他官方资源</dt><dd>本轮未找到</dd></dl><p class="checked">核实：2026-11-04 · 未核实展示类型</p></div></details><details class="paper" data-search="skeda SKeDA: A Generative Watermarking Framework for Text-to-video Diffusion Models 视频 · 置换 key／差分 attention Yang, Yang、Zou, Xinze、Ma, Zehua、Fang, Han、Zhang, Weiming 预印本；本轮未确认会议或期刊录用" id="paper-skeda"><summary><span class="paper-index">28</span><span><span class="paper-title">SKeDA: A Generative Watermarking Framework for Text-to-video Diffusion Models</span><span class="paper-meta">视频 · 置换 key／差分 attention · 预印本；本轮未确认会议或期刊录用 · 鲁棒性与开销</span></span></summary><div class="paper-body"><p><strong>作者：</strong>Yang, Yang、Zou, Xinze、Ma, Zehua、Fang, Han、Zhang, Weiming<br/><strong>单位：</strong>Anhui University；University of Science and Technology of China；National University of Singapore</p><p><a href="https://arxiv.org/abs/2603.00194" rel="noreferrer" target="_blank">论文</a> · <a href="https://arxiv.org/abs/2603.00194" rel="noreferrer" target="_blank">发表状态依据</a></p><section aria-label="原论文鲁棒性证据" class="robustness-evidence"><h4>鲁棒性、画质与开销</h4><dl><dt>评测协议与 payload</dt><dd>每方法1,000测试视频；指标BA；本轮未核实该对比表payload与主干版本的完整对应。</dd><dt>攻击与强度</dt><dd>frame average N3、drop/swap p=.5、crop p=.7、noise σ=.04、blur σ2、H264 CRF30；再测压缩强度。</dd><dt>原论文代表结果</dt><dd>平均BA .9853；drop .9990、crop .9585、H264 CRF30 .9687。</dd><dt>薄弱项与适用边界</dt><dd>该组常规扰动不覆盖未知长流起点、任意语义编辑与多message拼接；不能从均值外推。</dd><dt>画质</dt><dd>FVD361.3、CLIP .3345、综合视频质量.7898，均限论文设置。</dd><dt>计算与存储开销</dt><dd>采样/反演与额外attention处理；本轮未核实逐阶段延迟。</dd><dt>原文定位</dt><dd>Table I–II；H264压缩强度表。</dd></dl><p><a href="https://arxiv.org/abs/2603.00194" rel="noreferrer" target="_blank">查阅原论文</a></p></section><dl><dt>项目主页</dt><dd>本轮未找到</dd><dt>官方代码</dt><dd>本轮未找到</dd><dt>HF 水印模型</dt><dd>本轮未找到</dd><dt>数据集／评测资源</dt><dd>本轮未找到</dd><dt>其他官方资源</dt><dd>本轮未找到</dd></dl><p class="checked">核实：2026-11-04 · 未核实展示类型</p></div></details><details class="paper" data-search="cover COVER: Codec-Robust Video Watermarking with Generative Video Priors 视频 · VAE latent 后处理 Cao, Yuxin、Yang, Hao、Ding, Ziqi、Hao, Jie、Song, Wei 预印本；本轮未确认会议或期刊录用" id="paper-cover"><summary><span class="paper-index">29</span><span><span class="paper-title">COVER: Codec-Robust Video Watermarking with Generative Video Priors</span><span class="paper-meta">视频 · VAE latent 后处理 · 预印本；本轮未确认会议或期刊录用 · 鲁棒性与开销</span></span></summary><div class="paper-body"><p><strong>作者：</strong>Cao, Yuxin、Yang, Hao、Ding, Ziqi、Hao, Jie、Song, Wei<br/><strong>单位：</strong>National University of Singapore；Beijing University of Posts and Telecommunications；University of New South Wales</p><p><a href="https://arxiv.org/abs/2609.26236" rel="noreferrer" target="_blank">论文</a> · <a href="https://arxiv.org/abs/2609.26236" rel="noreferrer" target="_blank">发表状态依据</a></p><section aria-label="原论文鲁棒性证据" class="robustness-evidence"><h4>鲁棒性、画质与开销</h4><dl><dt>评测协议与 payload</dt><dd>8-bit；16帧；500视频；四codec×3强度=12设置；BA与verifier接受率分开。</dd><dt>攻击与强度</dt><dd>AV1 CRF45/55/63；H26423/35/45；H26526/40/50；VP9 CQ35/45/55，真实codec。</dd><dt>原论文代表结果</dt><dd>平均BA93.72%；H26445为85.29%、H26550最差73.72%；同套设置verifier接受率平均71.13%。</dd><dt>薄弱项与适用边界</dt><dd>BA改善不等于检测指标最优；该文接受率使用其verifier定义，不是统一FPR下TPR。8-bit结果不能与512-bit直接排名。</dd><dt>画质</dt><dd>主表PSNR28.30 dB、SSIM .855；须将VAE重建损失和水印增量损失分开。</dd><dt>计算与存储开销</dt><dd>VAE encode/decode+水印网络；本轮未核实统一延迟和显存。</dd><dt>原文定位</dt><dd>§5.1；Table 1；Appendix Table4。</dd></dl><p><a href="https://arxiv.org/abs/2609.26236" rel="noreferrer" target="_blank">查阅原论文</a></p></section><dl><dt>项目主页</dt><dd>本轮未找到</dd><dt>官方代码</dt><dd>本轮未找到</dd><dt>HF 水印模型</dt><dd>本轮未找到</dd><dt>数据集／评测资源</dt><dd>本轮未找到</dd><dt>其他官方资源</dt><dd>本轮未找到</dd></dl><p class="checked">核实：2026-11-04 · 未核实展示类型</p></div></details><details class="paper" data-search="mave mAVE: A Watermark for Joint Audio-Visual Generation Models 音视频 · 联合生成扩展 Si, Luyang、Pan, Leyi、Ma, Dongsheng、Wen, Lijie 预印本；本轮未确认会议或期刊录用" id="paper-mave"><summary><span class="paper-index">30</span><span><span class="paper-title">mAVE: A Watermark for Joint Audio-Visual Generation Models</span><span class="paper-meta">音视频 · 联合生成扩展 · 预印本；本轮未确认会议或期刊录用 · 鲁棒性与开销</span></span></summary><div class="paper-body"><p><strong>作者：</strong>Si, Luyang、Pan, Leyi、Ma, Dongsheng、Wen, Lijie<br/><strong>单位：</strong>School of Software, Tsinghua University</p><p><a href="https://arxiv.org/abs/2603.07090" rel="noreferrer" target="_blank">论文</a> · <a href="https://arxiv.org/abs/2603.07090" rel="noreferrer" target="_blank">发表状态依据</a></p><section aria-label="原论文鲁棒性证据" class="robustness-evidence"><h4>鲁棒性、画质与开销</h4><dl><dt>评测协议与 payload</dt><dd>512-bit+32-bit索引；LTX-2/MOVA；250 prompts×4 seeds=1,000 AV样本；256²/24fps；登记侧有secret库。</dd><dt>攻击与强度</dt><dd>video frameAvg N3/noise.1/blur/resize.3；audio MP3 64k、lowpass8k、resample16→8k、noise20dB、8-bit量化；AV swap。</dd><dt>原论文代表结果</dt><dd>LTX-2 T2AV clean视频/音频BA=.936/.915；攻击video noise .892、S&amp;P .855；audio MP3 .85、noise .77。swap认证accuracy99.9%。</dd><dt>薄弱项与适用边界</dt><dd>绑定认证99.9%不等于512-bit恢复99.9%；作者明确固定重复因子下帧率变化仍是限制。</dd><dt>画质</dt><dd>VBench项均值.834 vs clean .835；CLAP .426 vs .442；不能只摘均值宣称所有维度无损。</dd><dt>计算与存储开销</dt><dd>联合ODE反演与服务端索引；库存储、音视频总提取时间未在此统一核实。</dd><dt>原文定位</dt><dd>§5.1–5.5；Table 1–4。</dd></dl><p><a href="https://arxiv.org/abs/2603.07090" rel="noreferrer" target="_blank">查阅原论文</a></p></section><dl><dt>项目主页</dt><dd>本轮未找到</dd><dt>官方代码</dt><dd>本轮未找到</dd><dt>HF 水印模型</dt><dd>本轮未找到</dd><dt>数据集／评测资源</dt><dd>本轮未找到</dd><dt>其他官方资源</dt><dd>本轮未找到</dd></dl><p class="checked">核实：2026-11-04 · 未核实展示类型</p></div></details><details class="paper" data-search="osi OSI: One-step Inversion Excels in Extracting Diffusion Watermarks 图像 · 学习型单步提取 Chen, Yuwei、He, Zhenliang、Tang, Jia、Kan, Meina、Shan, Shiguang 预印本；本轮未确认正式录用" id="paper-osi"><summary><span class="paper-index">31</span><span><span class="paper-title">OSI: One-step Inversion Excels in Extracting Diffusion Watermarks</span><span class="paper-meta">图像 · 学习型单步提取 · 预印本；本轮未确认正式录用 · 鲁棒性与开销</span></span></summary><div class="paper-body"><p><strong>作者：</strong>Chen, Yuwei、He, Zhenliang、Tang, Jia、Kan, Meina、Shan, Shiguang<br/><strong>单位：</strong>Institute of Computing Technology, CAS；University of Chinese Academy of Sciences</p><p><a href="https://arxiv.org/abs/2602.09494" rel="noreferrer" target="_blank">论文</a> · <a href="https://arxiv.org/abs/2602.09494" rel="noreferrer" target="_blank">发表状态依据</a></p><section aria-label="原论文鲁棒性证据" class="robustness-evidence"><h4>鲁棒性、画质与开销</h4><dl><dt>评测协议与 payload</dt><dd>SD2.1，4×64×64 latent；按空间重复因子 f_hw=1/2/4/8分别评估；BA与TPR@10⁻⁶分开。</dd><dt>攻击与强度</dt><dd>random drop/crop、resize、JPEG、brightness、blur、Gaussian/median/S&amp;P；另压缩与embedding攻击。</dd><dt>原论文代表结果</dt><dd>f_hw=4：clean BA .9996，攻击平均 .9491，TPR .9986；f_hw=1：BA .7364而TPR .9991。</dd><dt>薄弱项与适用边界</dt><dd>高TPR可以与较低bit恢复共存；payload/redundancy变化会改变结论，不能只摘99.9%检测。</dd><dt>画质</dt><dd>仅替换reader时不新增写入画质损失；沿用相应GS写入设置。</dd><dt>计算与存储开销</dt><dd>A100提取.06 s vs原GS 1.52 s；FLOPs1.92T vs41.3T，代价是离线训练reader。</dd><dt>原文定位</dt><dd>Table 1–3；Appendix逐攻击表。</dd></dl><p><a href="https://arxiv.org/abs/2602.09494" rel="noreferrer" target="_blank">查阅原论文</a></p></section><dl><dt>项目主页</dt><dd>本轮未找到</dd><dt>官方代码</dt><dd>本轮未找到</dd><dt>HF 水印模型</dt><dd>本轮未找到</dd><dt>数据集／评测资源</dt><dd>本轮未找到</dd><dt>其他官方资源</dt><dd>本轮未找到</dd></dl><p class="paper-note">提取网络需要训练；不能因其适配 Gaussian Shading 就将整套方法列为 training-free。</p><p class="checked">核实：2026-11-04 · 未核实展示类型</p></div></details><details class="paper" data-search="sem bind SemBind: Binding Diffusion Watermarks to Semantics Against Black-Box Forgery Attacks 图像 · 语义绑定／防伪造 Zhang, Xin、Yang, Zijin、Chen, Kejiang、Ma, Linfeng、Zhang, Weiming、Yu, Nenghai 预印本；本轮未确认正式录用" id="paper-sem_bind"><summary><span class="paper-index">32</span><span><span class="paper-title">SemBind: Binding Diffusion Watermarks to Semantics Against Black-Box Forgery Attacks</span><span class="paper-meta">图像 · 语义绑定／防伪造 · 预印本；本轮未确认正式录用 · 鲁棒性与开销</span></span></summary><div class="paper-body"><p><strong>作者：</strong>Zhang, Xin、Yang, Zijin、Chen, Kejiang、Ma, Linfeng、Zhang, Weiming、Yu, Nenghai<br/><strong>单位：</strong>University of Science and Technology of China</p><p><a href="https://arxiv.org/abs/2601.20310" rel="noreferrer" target="_blank">论文</a> · <a href="https://arxiv.org/abs/2601.20310" rel="noreferrer" target="_blank">发表状态依据</a></p><section aria-label="原论文鲁棒性证据" class="robustness-evidence"><h4>鲁棒性、画质与开销</h4><dl><dt>评测协议与 payload</dt><dd>给TR/GS/PRC/GS++增加语义绑定；SDP与COCO；Imprint和Reprompt攻击，SD2.1/1.5代理。</dd><dt>攻击与强度</dt><dd>伪造优化50/100/150步；正常鲁棒性JPEG70、blur r3、noise.01、median7、resize.5。</dd><dt>原论文代表结果</dt><dd>SDP、SD2.1代理、150步：GS伪造被接受率1→.07；但GS++为1→.49。正常失真GS-S平均检测.993、BA .98818。</dd><dt>薄弱项与适用边界</dt><dd>伪造表Det.越低越好，正常样本检测越高越好；GS++仍有49%伪造接受，不能称普遍解决。brightness×1.0是identity，不是强攻击。</dd><dt>画质</dt><dd>Table1报告FID/CLIP；本轮未摘录与每一组合配置一一对应的质量数字。</dd><dt>计算与存储开销</dt><dd>引入语义表征/学习型绑定，不能计为原GS免费的密码替换；统一耗时未核实。</dd><dt>原文定位</dt><dd>Table 1–5；§实验与攻击设置。</dd></dl><p><a href="https://arxiv.org/abs/2601.20310" rel="noreferrer" target="_blank">查阅原论文</a></p></section><dl><dt>项目主页</dt><dd>本轮未找到</dd><dt>官方代码</dt><dd>本轮未找到</dd><dt>HF 水印模型</dt><dd>本轮未找到</dd><dt>数据集／评测资源</dt><dd>本轮未找到</dd><dt>其他官方资源</dt><dd>本轮未找到</dd></dl><p class="checked">核实：2026-11-04 · 未核实展示类型</p></div></details><details class="paper" data-search="angel AngelFingerprint: A Traceable, Explainable, and White-Box Stealthy Watermark for Text-Guided Image Editing 图像 · 编辑溯源／语义 payload Kung, Bo-Han、Waseda, Futa、Chang, Ching-Chun、Echizen, Isao、Chen, Shang-Tse 预印本；本轮未确认正式录用" id="paper-angel"><summary><span class="paper-index">33</span><span><span class="paper-title">AngelFingerprint: A Traceable, Explainable, and White-Box Stealthy Watermark for Text-Guided Image Editing</span><span class="paper-meta">图像 · 编辑溯源／语义 payload · 预印本；本轮未确认正式录用 · 鲁棒性与开销</span></span></summary><div class="paper-body"><p><strong>作者：</strong>Kung, Bo-Han、Waseda, Futa、Chang, Ching-Chun、Echizen, Isao、Chen, Shang-Tse<br/><strong>单位：</strong>National Taiwan University；National Institute of Informatics, Japan</p><p><a href="https://arxiv.org/abs/2609.04709" rel="noreferrer" target="_blank">论文</a> · <a href="https://arxiv.org/abs/2609.04709" rel="noreferrer" target="_blank">发表状态依据</a></p><section aria-label="原论文鲁棒性证据" class="robustness-evidence"><h4>鲁棒性、画质与开销</h4><dl><dt>评测协议与 payload</dt><dd>768维CLIP-L语义payload；SD3-medium/UltraEdit；评价prompt Top-1/5/10、MRR，不是bit恢复。</dd><dt>攻击与强度</dt><dd>JPEG Q90→10、noise .02→.1、color jitter、blur等；另weight fine-tuning/quantization。</dd><dt>原论文代表结果</dt><dd>SD3 Top-1：clean .860、JPEG50 .810、JPEG20 .630、JPEG10 .430；noise σ=.1为.720。</dd><dt>薄弱项与适用边界</dt><dd>只能解释为给定候选集合中的prompt检索；候选规模/语义相似性影响结果，本轮未核实测试候选数。</dd><dt>画质</dt><dd>Table3所选mid-band方案PSNR22.91 dB、LPIPS .299；不要只用语义相关性宣称像素不可见。</dd><dt>计算与存储开销</dt><dd>LoRA与语义extractor，需要训练；本轮未核实独立提取延迟。</dd><dt>原文定位</dt><dd>Table 2–3；Appendix攻击强度表；Table5。</dd></dl><p><a href="https://arxiv.org/abs/2609.04709" rel="noreferrer" target="_blank">查阅原论文</a></p></section><dl><dt>项目主页</dt><dd>本轮未找到</dd><dt>官方代码</dt><dd>本轮未找到</dd><dt>HF 水印模型</dt><dd>本轮未找到</dd><dt>数据集／评测资源</dt><dd>本轮未找到</dd><dt>其他官方资源</dt><dd>本轮未找到</dd></dl><p class="checked">核实：2026-11-04 · 未核实展示类型</p></div></details><details class="paper" data-search="wave mark WaveMark: Robust Wavelet-Domain Image Watermarking for Diffusion Models 图像 · 小波噪声编码 Cao, Jie、Li, Qi、Cheong, Chaklam、Jin, Yutong、Yu, Enze、Zhang, Zelin、Ni, Jianbing 预印本；本轮未确认正式录用" id="paper-wave_mark"><summary><span class="paper-index">34</span><span><span class="paper-title">WaveMark: Robust Wavelet-Domain Image Watermarking for Diffusion Models</span><span class="paper-meta">图像 · 小波噪声编码 · 预印本；本轮未确认正式录用 · 鲁棒性与开销</span></span></summary><div class="paper-body"><p><strong>作者：</strong>Cao, Jie、Li, Qi、Cheong, Chaklam、Jin, Yutong、Yu, Enze、Zhang, Zelin、Ni, Jianbing<br/><strong>单位：</strong>Queen’s University；Nanjing University</p><p><a href="https://arxiv.org/abs/2610.12952" rel="noreferrer" target="_blank">论文</a> · <a href="https://arxiv.org/abs/2610.12952" rel="noreferrer" target="_blank">发表状态依据</a></p><section aria-label="原论文鲁棒性证据" class="robustness-evidence"><h4>鲁棒性、画质与开销</h4><dl><dt>评测协议与 payload</dt><dd>SD2.1；SDP和COCO每方法每数据集100图；主指标BA；本轮未确认主表payload长度。</dd><dt>攻击与强度</dt><dd>常规失真、50%crop、DA/VA/CtrlRegen+/NFPA；UnMarker、Imprint、NPA、MarkNull/MarkNull-A。</dd><dt>原论文代表结果</dt><dd>clean BA100%；JPEG99.94%、crop99.75%；CtrlRegen+79.47%、NFPA54.18%、MarkNull88.66%。</dd><dt>薄弱项与适用边界</dt><dd>NFPA接近随机，是比平均值更值得关注的失败项；小样本不能推定低概率失败和误报。</dd><dt>画质</dt><dd>SDP FID153.926、CLIP-IQA .9244；100图FID有样本量限制，不与大样本FID硬比。</dd><dt>计算与存储开销</dt><dd>写入/读出需对应小波及反演流程；本轮未核实统一硬件时间。</dd><dt>原文定位</dt><dd>§4；Table 1–2。</dd></dl><p><a href="https://arxiv.org/abs/2610.12952" rel="noreferrer" target="_blank">查阅原论文</a></p></section><dl><dt>项目主页</dt><dd>本轮未找到</dd><dt>官方代码</dt><dd>本轮未找到</dd><dt>HF 水印模型</dt><dd>本轮未找到</dd><dt>数据集／评测资源</dt><dd>本轮未找到</dd><dt>其他官方资源</dt><dd>本轮未找到</dd></dl><p class="checked">核实：2026-11-04 · 未核实展示类型</p></div></details><details class="paper" data-search="claw CLaW: Codec-Guided Adaptive Latent Watermarking for Traceable Diffusion Image Generation 图像 · 后段 latent 注入／预训练 codec Song, Huangchao、Yu, Lingyun、Li, Cong、Jiang, Peiqi、Fang, Mingqi、Xie, Hongtao NeurIPS 2026 接收；作者 arXiv 明确标注，未据此宣称论文集已出版" id="paper-claw"><summary><span class="paper-index">35</span><span><span class="paper-title">CLaW: Codec-Guided Adaptive Latent Watermarking for Traceable Diffusion Image Generation</span><span class="paper-meta">图像 · 后段 latent 注入／预训练 codec · NeurIPS 2026 接收；作者 arXiv 明确标注，未据此宣称论文集已出版 · 鲁棒性与开销</span></span></summary><div class="paper-body"><p><strong>作者：</strong>Song, Huangchao、Yu, Lingyun、Li, Cong、Jiang, Peiqi、Fang, Mingqi、Xie, Hongtao<br/><strong>单位：</strong>University of Science and Technology of China；Tianjin University</p><p><a href="https://arxiv.org/abs/2610.39160" rel="noreferrer" target="_blank">论文</a> · <a href="https://arxiv.org/abs/2610.39160" rel="noreferrer" target="_blank">发表状态依据</a></p><section aria-label="原论文鲁棒性证据" class="robustness-evidence"><h4>鲁棒性、画质与开销</h4><dl><dt>评测协议与 payload</dt><dd>48-bit；SD3.5-medium/FLUX.1-dev，每方法每主干1,000图；512²/50步；F1、BA及用户归属分别报告。</dd><dt>攻击与强度</dt><dd>8类常规失真，组合变换、restoration、采样设置变动；百万候选用户识别。</dd><dt>原论文代表结果</dt><dd>SD3.5攻击平均F1=.9922；附录同组平均BA=.9590；百万候选攻击后归属=.9649。</dd><dt>薄弱项与适用边界</dt><dd>检测F1接近1并不意味着48-bit全对；百万候选归属仍是登记库匹配，不是整消息恢复。</dd><dt>画质</dt><dd>SD3.5 PSNR41.25 dB、FID35.70；FLUX PSNR41.06 dB。</dd><dt>计算与存储开销</dt><dd>SD3.5总生成1.9339 s、读出.0115 s（论文配置）；这是总生成而非水印增量耗时，codec预训练另计。</dd><dt>原文定位</dt><dd>Table 1–5；Appendix Table8、runtime。</dd></dl><p><a href="https://arxiv.org/abs/2610.39160" rel="noreferrer" target="_blank">查阅原论文</a></p></section><dl><dt>项目主页</dt><dd>本轮未找到</dd><dt>官方代码</dt><dd>本轮未找到</dd><dt>HF 水印模型</dt><dd>本轮未找到</dd><dt>数据集／评测资源</dt><dd>本轮未找到</dd><dt>其他官方资源</dt><dd>本轮未找到</dd></dl><p class="paper-note">需要预训练水印 codec；generation backbone 冻结与系统完全无训练不同。</p><p class="checked">核实：2026-11-04 · 未核实展示类型</p></div></details><details class="paper" data-search="samp SAMP: Self-Adaptive Margin Prioritization For Robust Diffusion Watermarking 图像 · 自适应 margin Xue, Yuhao、Zhou, Jiuan、Cheng, Yu、Yin, Zhaoxia 预印本；本轮未确认正式录用" id="paper-samp"><summary><span class="paper-index">36</span><span><span class="paper-title">SAMP: Self-Adaptive Margin Prioritization For Robust Diffusion Watermarking</span><span class="paper-meta">图像 · 自适应 margin · 预印本；本轮未确认正式录用 · 鲁棒性与开销</span></span></summary><div class="paper-body"><p><strong>作者：</strong>Xue, Yuhao、Zhou, Jiuan、Cheng, Yu、Yin, Zhaoxia<br/><strong>单位：</strong>East China Normal University；Shanghai Innovation Institute</p><p><a href="https://arxiv.org/abs/2611.00069" rel="noreferrer" target="_blank">论文</a> · <a href="https://arxiv.org/abs/2611.00069" rel="noreferrer" target="_blank">发表状态依据</a></p><section aria-label="原论文鲁棒性证据" class="robustness-evidence"><h4>鲁棒性、画质与开销</h4><dl><dt>评测协议与 payload</dt><dd>SD2.1；16-bit→RM(2,5)32符号；512²/50步，最后25步写入；M-ACC定义为完整消息恢复。</dd><dt>攻击与强度</dt><dd>JPEG、noise、blur、crop、rotation、brightness、再生成；本轮未取得所有强度与独立测试数的明确清单。</dd><dt>原论文代表结果</dt><dd>SDP M-ACC平均.993：rotation .98、再生成.97；COCO平均.990、rotation .96。</dd><dt>薄弱项与适用边界</dt><dd>主表平均包含clean；正文称完整消息准确率、结论又称bit recovery，术语存在不一致，按实验定义保留M-ACC。缺少强度细节不能用于强攻击排名。</dd><dt>画质</dt><dd>SDP PSNR31.98 dB、SSIM .901、LPIPS .046；COCO32.18 dB/.907/.041。</dd><dt>计算与存储开销</dt><dd>总生成4.35 s，其中写入.21 s；提取.050 s；学习型坐标网络离线训练。硬件未在本轮核实。</dd><dt>原文定位</dt><dd>§Experiment、Implementation Details；Table 1–3。</dd></dl><p><a href="https://arxiv.org/abs/2611.00069" rel="noreferrer" target="_blank">查阅原论文</a></p></section><dl><dt>项目主页</dt><dd>本轮未找到</dd><dt>官方代码</dt><dd>本轮未找到</dd><dt>HF 水印模型</dt><dd>本轮未找到</dd><dt>数据集／评测资源</dt><dd>本轮未找到</dd><dt>其他官方资源</dt><dd>本轮未找到</dd></dl><p class="paper-note">页面显示提交日期与 arXiv 编号月份不一致；按直接检索得到的近期稿收录，不据编号推定确切首发日。</p><p class="checked">核实：2026-11-04 · 未核实展示类型</p></div></details><details class="paper" data-search="waves WAVES: Benchmarking the Robustness of Image Watermarks 评测 · 图像鲁棒性 An, Bang、Ding, Mucong、Rabbani, Tahseen、Agrawal, Aakriti、Xu, Yuancheng、Deng, Chenghao、Zhu, Sicheng、Mohamed, Abdirisak、Wen, Yuxin、Goldstein, Tom、Huang, Furong ICML 2024；正式论文集" id="paper-waves"><summary><span class="paper-index">37</span><span><span class="paper-title">WAVES: Benchmarking the Robustness of Image Watermarks</span><span class="paper-meta">评测 · 图像鲁棒性 · ICML 2024；正式论文集 · 鲁棒性与开销</span></span></summary><div class="paper-body"><p><strong>作者：</strong>An, Bang、Ding, Mucong、Rabbani, Tahseen、Agrawal, Aakriti、Xu, Yuancheng、Deng, Chenghao、Zhu, Sicheng、Mohamed, Abdirisak、Wen, Yuxin、Goldstein, Tom、Huang, Furong<br/><strong>单位：</strong>University of Maryland, College Park；SAP Labs, LLC</p><p><a href="https://arxiv.org/abs/2401.08573" rel="noreferrer" target="_blank">论文</a> · <a href="https://proceedings.mlr.press/v235/an24a.html" rel="noreferrer" target="_blank">发表状态依据</a></p><section aria-label="原论文鲁棒性证据" class="robustness-evidence"><h4>鲁棒性、画质与开销</h4><dl><dt>评测协议与 payload</dt><dd>评测框架，不是新水印；主测Tree-Ring、Stable Signature、StegaStamp；检测TPR@.1%FPR与百万用户识别。</dd><dt>攻击与强度</dt><dd>常规distortion、regeneration、adversarial；区分攻击者是否有模型/数据/代理训练权限。</dd><dt>原论文代表结果</dt><dd>结果以检测性能—画质退化曲线和Q@0.95P/Q@0.7P报告；不存在一个可跨所有水印引用的单一“WAVES恢复率”。</dd><dt>薄弱项与适用边界</dt><dd>不同攻击有不同的优势方法；单一平均BA会隐藏攻击与视觉损失的关系。</dd><dt>画质</dt><dd>同时约束PSNR/SSIM/LPIPS/FID等；Q为框架归一化质量退化，非原始PSNR。</dd><dt>计算与存储开销</dt><dd>攻击计算与水印读出计算分开；此条不套用写入/提取速度。</dd><dt>原文定位</dt><dd>Table 2–3；Appendix Table5–6；Figure7。</dd></dl><p><a href="https://arxiv.org/abs/2401.08573" rel="noreferrer" target="_blank">查阅原论文</a></p></section><dl><dt>项目主页</dt><dd><a href="https://wavesbench.github.io/" rel="noreferrer" target="_blank">wavesbench.github.io/</a></dd><dt>官方代码</dt><dd><a href="https://github.com/umd-huang-lab/WAVES" rel="noreferrer" target="_blank">github.com/umd-huang-lab/WAVES</a></dd><dt>HF 水印模型</dt><dd>本轮未找到</dd><dt>数据集／评测资源</dt><dd>本轮未找到</dd><dt>其他官方资源</dt><dd>本轮未找到</dd></dl><p class="checked">核实：2026-11-04 · 未核实展示类型</p></div></details><details class="paper" data-search="blackbox Black-Box Forgery Attacks on Semantic Watermarks for Diffusion Models 安全 · 伪造／移植 Müller, Andreas、Lukovnikov, Denis、Thietke, Jonas、Fischer, Asja、Quiring, Erwin CVPR 2025；正式论文集" id="paper-blackbox"><summary><span class="paper-index">38</span><span><span class="paper-title">Black-Box Forgery Attacks on Semantic Watermarks for Diffusion Models</span><span class="paper-meta">安全 · 伪造／移植 · CVPR 2025；正式论文集 · 鲁棒性与开销</span></span></summary><div class="paper-body"><p><strong>作者：</strong>Müller, Andreas、Lukovnikov, Denis、Thietke, Jonas、Fischer, Asja、Quiring, Erwin<br/><strong>单位：</strong>Ruhr University Bochum</p><p><a href="https://arxiv.org/abs/2412.03283" rel="noreferrer" target="_blank">论文</a> · <a href="https://openaccess.thecvf.com/content/CVPR2025/html/Muller_Black-Box_Forgery_Attacks_on_Semantic_Watermarks_for_Diffusion_Models_CVPR_2025_paper.html" rel="noreferrer" target="_blank">发表状态依据</a></p><section aria-label="原论文鲁棒性证据" class="robustness-evidence"><h4>鲁棒性、画质与开销</h4><dl><dt>评测协议与 payload</dt><dd>攻击研究；一个合法参考图+SD2.1代理；GS用FPR10⁻⁶、TR用1%；多目标生成器，FPR口径不同。</dd><dt>攻击与强度</dt><dd>Imprint-Forgery、Imprint-Removal、Reprompting，20–150优化步。</dd><dt>原论文代表结果</dt><dd>SDXL目标、Imprint-F20步：GS检测/归属伪造成功 .99/.99；TR检测伪造 .43；GS攻击图PSNR23.27 dB。</dd><dt>薄弱项与适用边界</dt><dd>此处高“检测”是攻击成功；不应被误记为防御鲁棒。不同目标与预算不能直接平均。</dd><dt>画质</dt><dd>攻击扰动的PSNR/LPIPS与伪造成功率配对报告；不是水印写入质量。</dd><dt>计算与存储开销</dt><dd>额外优化预算20–150步，单个参考图并非零计算。</dd><dt>原文定位</dt><dd>Table1–3；Appendix thresholds与完整实验表。</dd></dl><p><a href="https://arxiv.org/abs/2412.03283" rel="noreferrer" target="_blank">查阅原论文</a></p></section><dl><dt>项目主页</dt><dd>本轮未找到</dd><dt>官方代码</dt><dd><a href="https://github.com/and-mill/semantic-forgery" rel="noreferrer" target="_blank">github.com/and-mill/semantic-forgery</a></dd><dt>HF 水印模型</dt><dd>本轮未找到</dd><dt>数据集／评测资源</dt><dd>本轮未找到</dd><dt>其他官方资源</dt><dd>本轮未找到</dd></dl><p class="checked">核实：2026-11-04 · 未核实展示类型</p></div></details><details class="paper" data-search="lfm attack Exploring Weaknesses of Generative Image Watermarks against Latent Frequency Masking 安全 · latent frequency masking Aistov, Kirill、Abud, Khaled、Serzhenko, Irina、Kovalev, Egor、Yakushev, Aleksey、Akimenkov, Aleksandr、Obydenkov, Dmitry、Markin, Yury、Lavrushkin, Sergey、Vatolin, Dmitriy、Antsiferova, Anastasia IEEE ICDM 2026 接收；作者 arXiv 明确标注" id="paper-lfm_attack"><summary><span class="paper-index">39</span><span><span class="paper-title">Exploring Weaknesses of Generative Image Watermarks against Latent Frequency Masking</span><span class="paper-meta">安全 · latent frequency masking · IEEE ICDM 2026 接收；作者 arXiv 明确标注 · 鲁棒性与开销</span></span></summary><div class="paper-body"><p><strong>作者：</strong>Aistov, Kirill、Abud, Khaled、Serzhenko, Irina、Kovalev, Egor、Yakushev, Aleksey、Akimenkov, Aleksandr、Obydenkov, Dmitry、Markin, Yury、Lavrushkin, Sergey、Vatolin, Dmitriy、Antsiferova, Anastasia<br/><strong>单位：</strong>MSU AI Institute；Trusted AI Research Center RAS</p><p><a href="https://arxiv.org/abs/2610.02010" rel="noreferrer" target="_blank">论文</a> · <a href="https://arxiv.org/abs/2610.02010" rel="noreferrer" target="_blank">发表状态依据</a></p><section aria-label="原论文鲁棒性证据" class="robustness-evidence"><h4>鲁棒性、画质与开销</h4><dl><dt>评测协议与 payload</dt><dd>攻击研究；DiffusionDB/COCO，多水印聚合；指标受害者TPR@1%FPR，越低攻击越有效。</dd><dt>攻击与强度</dt><dd>latent频段mask，Gaussian/Diffusion两种替换；mask位置/半径按被攻击方法选择。</dd><dt>原论文代表结果</dt><dd>DiffusionDB：LFM-Gaussian聚合TPR .36、PSNR21.6；LFM-Diffusion .44、PSNR28.4。COCO .32/21.2与.44/28.9。</dd><dt>薄弱项与适用边界</dt><dd>这是跨方法聚合，不能写成每一种水印都达到相同失败率；mask选择协议包含方法针对性。</dd><dt>画质</dt><dd>同时给LPIPS：DiffusionDB .119/.043；成功率需连同攻击画质报告。</dd><dt>计算与存储开销</dt><dd>不同替换路径计算不同；本轮未核实统一攻击延迟。</dd><dt>原文定位</dt><dd>Table I；Figure3；§III-B2。</dd></dl><p><a href="https://arxiv.org/abs/2610.02010" rel="noreferrer" target="_blank">查阅原论文</a></p></section><dl><dt>项目主页</dt><dd>本轮未找到</dd><dt>官方代码</dt><dd>本轮未找到</dd><dt>HF 水印模型</dt><dd>本轮未找到</dd><dt>数据集／评测资源</dt><dd>本轮未找到</dd><dt>其他官方资源</dt><dd>本轮未找到</dd></dl><p class="checked">核实：2026-11-04 · 未核实展示类型</p></div></details><details class="paper" data-search="ldpc security Cryptanalysis of LDPC-Based Pseudorandom Error-Correcting Codes 安全 · LDPC-PRC 密码分析 Tianrui Wang、Anyu Wang、Tianshuo Cong、Delong Ran、Jinyuan Liu、Xiaoyun Wang USENIX Security 2026；正式论文集" id="paper-ldpc_security"><summary><span class="paper-index">40</span><span><span class="paper-title">Cryptanalysis of LDPC-Based Pseudorandom Error-Correcting Codes</span><span class="paper-meta">安全 · LDPC-PRC 密码分析 · USENIX Security 2026；正式论文集 · 鲁棒性与开销</span></span></summary><div class="paper-body"><p><strong>作者：</strong>Tianrui Wang、Anyu Wang、Tianshuo Cong、Delong Ran、Jinyuan Liu、Xiaoyun Wang<br/><strong>单位：</strong>Tsinghua University／BNRist；Zhongguancun Laboratory；Shandong University；National Financial Cryptography Research Center；Shandong Institute of Blockchain</p><p><a href="https://www.usenix.org/conference/usenixsecurity26/presentation/wang-tianrui" rel="noreferrer" target="_blank">论文</a> · <a href="https://www.usenix.org/conference/usenixsecurity26/presentation/wang-tianrui" rel="noreferrer" target="_blank">发表状态依据</a></p><section aria-label="原论文鲁棒性证据" class="robustness-evidence"><h4>鲁棒性、画质与开销</h4><dl><dt>评测协议与 payload</dt><dd>LDPC-PRC具体构造/参数的密码分析，不是新的图像写入方法。</dd><dt>攻击与强度</dt><dd>结构恢复、无key检测、码字恢复与PGD移除；依赖样本访问、稀疏度t和码长n等条件。</dd><dt>原论文代表结果</dt><dd>Table4的Attack-I：t=3攻击成功100%、t=4为78.9%；这是攻击定义下的成功率，不是水印payload BA。</dd><dt>薄弱项与适用边界</dt><dd>不能概括成所有PRC均被攻破，也不能仅凭“用密码学编码”给固定128-bit安全承诺。</dd><dt>画质</dt><dd>另给δ=8/255、12/255、16/255的移除视觉例；此处不从图片估计PSNR。</dd><dt>计算与存储开销</dt><dd>理论/实测攻击复杂度按参数变化；不与神经水印单张提取延迟同列。</dd><dt>原文定位</dt><dd>§7；Table4；移除攻击段落。</dd></dl><p><a href="https://www.usenix.org/conference/usenixsecurity26/presentation/wang-tianrui" rel="noreferrer" target="_blank">查阅原论文</a></p></section><dl><dt>项目主页</dt><dd>本轮未找到</dd><dt>官方代码</dt><dd>本轮未找到</dd><dt>HF 水印模型</dt><dd>本轮未找到</dd><dt>数据集／评测资源</dt><dd>本轮未找到</dd><dt>其他官方资源</dt><dd><a href="https://www.usenix.org/system/files/usenixsecurity26-wang-tianrui.pdf" rel="noreferrer" target="_blank">www.usenix.org/system/files/usenixsecurity26-wang-tianrui.pdf</a></dd></dl><p class="checked">核实：2026-11-04 · 未核实展示类型</p></div></details></p>
+<h2 id="scope">11. 范围与版本说明</h2>
+<p>本次核实日期为 2026-11-04。主体按方法机制选取代表工作，补充近期直接影响读出、鲁棒性和安全主张的研究；重要论文先读取已解析 Markdown，再对照原文或官方实现。既有解析文件保留其原版本和获取时间，不把旧正文冒充最新修订全文。本文没有运行新的模型性能复现实验，表中论文数值均明确归于原文配置。</p>
+<p>发表信息优先正式论文集；作者在 arXiv 明确写“accepted”的，标为“作者标注接收”，不与正式论文集核验混为一谈。预印本、代码快照与论文版本不一致处单独说明。沿用此前要求，未将 Video Signature 纳入本综述主表与基线推荐。文本与结构化文献目录均可下载，方便后续增补。</p><div class="footer"><a href="/blog/streaming-video/">流式视频生成综述</a> · <a href="generative_watermark_catalog.json">结构化文献目录</a> · <a href="generative_watermark_robustness.json">鲁棒性证据数据</a> · 页面公式离线渲染，可直接打印</div></article>
+    </div>
+  </main>
+  <footer class="article-footer"><a href="/blog/">← All articles</a><span>© 2026 Yu Huang</span><a href="#top">返回顶部 ↑</a></footer>
+  <a class="back-top" href="#top" aria-label="返回顶部">↑</a>
+</body>
+</html>

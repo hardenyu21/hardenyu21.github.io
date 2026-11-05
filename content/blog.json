@@ -1,11 +1,28 @@
 [
   {
+    "slug": "generative-watermark",
+    "title": "生成模型水印：从图像到视频",
+    "titleChunks": ["生成模型水印：", "从图像到视频"],
+    "summary": "从消息编码、载体选择到同步与读出，梳理图像和视频生成模型的水印机制。收录 40 篇文献，对照鲁棒性、保真度、效率与安全性，提供可搜索的论文精读与证据索引。",
+    "date": "2026-11-04",
+    "category": "Research notes",
+    "topic": "Generative watermarking",
+    "sourceFilename": "generative_watermark_survey.html",
+    "tags": ["Generative Watermarking", "Image & Video", "Literature Review"],
+    "coverSteps": ["消息编码", "载体写入", "生成与传播", "同步与读出"],
+    "href": "/blog/generative-watermark/"
+  },
+  {
     "slug": "streaming-video",
     "title": "流式视频生成：基础原理、模型架构与论文精读",
     "titleChunks": ["流式视频生成：", "基础原理、", "模型架构", "与论文精读"],
     "summary": "从基础原理与 Forcing 系列出发，梳理历史梯度、KV 状态与缓存管理，精读 EditStream、Vidu S2、Zing-0.5 等交互生成报告，收录 36 篇生成／解码／系统研究和 7 篇基础读物。",
     "date": "2026-10-15",
     "category": "Research notes",
+    "topic": "Streaming video",
+    "sourceFilename": "streaming_video_research.html",
+    "coverImage": "/blog/streaming-video/streaming_paper_figures/causvid_method.png",
+    "coverAlt": "CausVid training architecture, discussed in the streaming video research notes",
     "tags": ["Streaming Video", "Literature Review", "Video Generation"],
     "href": "/blog/streaming-video/"
   }

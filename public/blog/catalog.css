@@ -1,0 +1,205 @@
+/* 文献目录扩展；正文、字体与配色沿用共享长文样式。 */
+.article-navigation .toctitle {
+  display: none;
+}
+.article-navigation ul ul {
+  columns: 1;
+  margin: 4px 0 10px;
+  padding-left: 12px;
+}
+.reading-route {
+  margin: 24px 0;
+  padding: 16px 22px;
+  border-left: 3px solid var(--accent);
+  background: var(--surface);
+}
+.pipeline {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 30px 0;
+}
+.pipeline > div {
+  flex: 1;
+  min-width: 0;
+  padding: 14px 10px;
+  border: 1px solid var(--line);
+}
+.pipeline b,
+.pipeline span {
+  display: block;
+}
+.pipeline b {
+  font-size: 16px;
+  font-weight: 600;
+}
+.pipeline span {
+  margin-top: 6px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.pipeline i {
+  font-style: normal;
+  color: var(--accent);
+}
+.catalog-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 26px 0 18px;
+}
+.catalog-controls label {
+  width: 100%;
+  font-weight: 600;
+}
+.catalog-controls input {
+  flex: 1;
+  min-width: 180px;
+}
+.catalog-controls input,
+.catalog-controls button {
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font: inherit;
+  font-size: 15px;
+  background: var(--paper);
+  color: var(--text);
+}
+.catalog-controls button {
+  cursor: pointer;
+}
+.catalog-controls button:hover {
+  border-color: var(--accent);
+}
+.catalog-controls button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.catalog-controls :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+#paper-count {
+  color: var(--muted);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.article-body details.paper {
+  margin: 14px 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+.article-body details.paper[open] {
+  border-color: var(--accent);
+}
+.article-body .paper summary {
+  display: flex;
+  gap: 14px;
+  align-items: baseline;
+  padding: 18px;
+  list-style: none;
+  font-size: 18px;
+  font-weight: 400;
+}
+.paper summary::-webkit-details-marker {
+  display: none;
+}
+.paper summary::before {
+  content: '+';
+  flex: 0 0 12px;
+  color: var(--accent);
+}
+.paper[open] summary::before {
+  content: '−';
+}
+.paper-index {
+  color: var(--muted);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.paper-title,
+.paper-meta {
+  display: block;
+}
+.paper-title {
+  font-weight: 600;
+  line-height: 1.6;
+}
+.paper-meta {
+  margin-top: 7px;
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.7;
+}
+.paper-body {
+  padding: 0 22px 22px;
+  overflow-wrap: anywhere;
+}
+.paper-body dl {
+  display: grid;
+  grid-template-columns: 115px minmax(0, 1fr);
+  gap: 9px 18px;
+  font-size: 16px;
+  line-height: 1.8;
+}
+.paper-body dt {
+  color: var(--muted);
+}
+.paper-body dd {
+  margin: 0;
+}
+.robustness-evidence {
+  margin: 24px 0;
+  padding: 4px 0 20px;
+  border-block: 1px solid var(--line);
+}
+.article-body .footer {
+  margin-top: 44px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 15px;
+}
+@media (max-width: 600px) {
+  .pipeline {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .pipeline i {
+    text-align: center;
+    transform: rotate(90deg);
+  }
+  .pipeline > div {
+    padding: 12px 16px;
+  }
+  .catalog-controls input {
+    flex-basis: 100%;
+  }
+  .article-body .paper summary {
+    gap: 8px;
+    padding: 15px 12px;
+    font-size: 17px;
+  }
+  .paper-body {
+    padding: 0 14px 18px;
+  }
+  .paper-body dl {
+    display: block;
+  }
+  .paper-body dd {
+    margin: 3px 0 15px;
+  }
+}
+@media print {
+  .catalog-controls,
+  .catalog-empty {
+    display: none;
+  }
+  .article-body details.paper {
+    border-color: var(--line);
+  }
+}

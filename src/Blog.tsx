@@ -43,14 +43,31 @@ export function Blog() {
                   href={post.href}
                   aria-label={`阅读：${post.title}`}
                 >
-                  <img
-                    className="blog-cover-image"
-                    src="/blog/streaming-video/streaming_paper_figures/causvid_method.png"
-                    alt="CausVid training architecture, discussed in the streaming video research notes"
-                    loading="lazy"
-                    width="1242"
-                    height="597"
-                  />
+                  {post.coverImage ? (
+                    <img
+                      className="blog-cover-image"
+                      src={post.coverImage}
+                      alt={post.coverAlt ?? ''}
+                      loading="lazy"
+                      width="1242"
+                      height="597"
+                    />
+                  ) : (
+                    <div className="blog-cover-flow" aria-hidden="true">
+                      <span className="blog-cover-caption">IMAGE / VIDEO</span>
+                      <ol>
+                        {post.coverSteps?.map((step, index) => (
+                          <li key={step}>
+                            <span>0{index + 1}</span>
+                            {step}
+                          </li>
+                        ))}
+                      </ol>
+                      <span className="blog-cover-caption">
+                        GENERATIVE WATERMARKING
+                      </span>
+                    </div>
+                  )}
                 </a>
                 <div className="blog-post-copy">
                   <div className="blog-post-meta">

@@ -9,6 +9,9 @@ export type BlogPost = {
   category: string;
   tags: string[];
   href: string;
+  coverImage?: string;
+  coverAlt?: string;
+  coverSteps?: string[];
 };
 
 export const blogPosts: BlogPost[] = blogContent;
