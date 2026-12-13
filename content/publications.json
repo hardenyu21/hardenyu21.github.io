@@ -1,5 +1,34 @@
 [
   {
+    "title": "EpisodicBench: Do Multimodal Embedding Models Really Understand Videos?",
+    "badge": "AAAI'27",
+    "image": {
+      "src": "/publications/episodicbench-aaai-2027.png",
+      "alt": "EpisodicBench pipeline for multimodal captioning and human-verified episodic query generation"
+    },
+    "authors": [
+      { "name": "Yu Huang", "highlight": true },
+      { "name": "Yibo Yan" },
+      { "name": "Jiejian Zhang" },
+      { "name": "Jiahao Huo" },
+      { "name": "Yi Cao" },
+      { "name": "Mingdong Ou", "marker": "‡" },
+      { "name": "Jungang Li" },
+      { "name": "Hanqian Li" },
+      { "name": "Yonghua Hei" },
+      { "name": "Haowen Xiang" },
+      { "name": "Xuming Hu", "marker": "†" }
+    ],
+    "authorNote": "‡ Project lead. † Corresponding author.",
+    "venue": "AAAI Conference on Artificial Intelligence",
+    "year": "2027",
+    "links": [
+      { "label": "Paper", "href": "https://arxiv.org/pdf/2612.14662" },
+      { "label": "Code", "href": "https://github.com/hardenyu21/EpisodicBench" },
+      { "label": "Dataset", "href": "https://huggingface.co/datasets/Vectora/EpisodicBench" }
+    ]
+  },
+  {
     "title": "VTR-Bench: A Systematic Benchmark for Evaluating Visual Text Rendering in Video Generation",
     "badge": "Preprint'26",
     "image": {
